@@ -1,6 +1,6 @@
 import { getSwapAlternatives, resolveExercise } from './data.js';
-import { formatCountdown, formatDayTitle, formatDurationSummary, formatTimeDisplay } from './date.js';
-import { mountYouTubeEmbed, renderExerciseMedia } from './media.js';
+import { formatCountdown, formatDayTitle, formatDurationSummary, formatHourFr } from './date.js';
+import { pauseAllVideos, pauseVideoSafely, playVideoSafely, renderPortraitVideo } from './media.js';
 import {
   clearPausedWorkout,
   getPausedWorkout,
@@ -11,7 +11,7 @@ import {
 } from './store.js';
 import { escapeHtml, ICONS } from './ui.js';
 
-function formatExerciseRight(ex) {
+export function formatExerciseSpec(ex) {
   if (ex.phaseType !== 'exercice') {
     return ex.formatHabituel || formatDurationSummary(ex.duree || 60);
   }
@@ -19,114 +19,128 @@ function formatExerciseRight(ex) {
   return ex.series > 1 ? `${ex.series} × ${target}` : target;
 }
 
-function renderExerciseLine(ex, seqIndex) {
-  const subParts = [];
-  if (ex.phaseType === 'exercice' && ex.repos > 0) subParts.push(`Repos ${ex.repos} s`);
-  if (ex.charge) subParts.push(ex.charge);
-  else if (ex.materiel && ex.materiel !== 'Aucun') subParts.push(ex.materiel);
-
-  return `
-    <button
-      type="button"
-      class="ex-line"
-      data-preview-day-exercise="${seqIndex}"
-      aria-label="Voir la vidéo et la consigne de ${escapeHtml(ex.nom)}"
-    >
-      <span>
-        <span class="ex-line-name">${escapeHtml(ex.nom)}</span>
-        ${subParts.length ? `<span class="ex-line-sub">${escapeHtml(subParts.join(' · '))}</span>` : ''}
-      </span>
-      <span class="ex-line-right tabular">
-        <span>${escapeHtml(formatExerciseRight(ex))}</span>
-        <span class="arrow-cue" aria-hidden="true">→</span>
-      </span>
-    </button>
-  `;
-}
-
-export function renderSportCard(
+/**
+ * Sport tab hero + full portrait autoplay exercise cards.
+ */
+export function renderSportSessionBlock(
   day,
   sport,
-  { isDone = false, paused = null, showDatePrefix = false, detailed = true } = {}
+  { isDone = false, paused = null, isUpcoming = false } = {}
 ) {
   if (!sport || !Array.isArray(sport.sequence) || sport.sequence.length === 0) {
-    return '';
+    return `
+      <section class="card--calm">
+        <h2 class="card-title">Repos</h2>
+        <p class="card-lead">Aucune séance programmée sur les prochains jours.</p>
+      </section>
+    `;
   }
 
-  const slot = sport.debut ? `${formatTimeDisplay(sport.debut)} · ${sport.dureeEstimee} min` : `${sport.dureeEstimee} min`;
-  const metaText = showDatePrefix ? `${formatDayTitle(day.date)} · ${slot}` : slot;
-
-  let seqCursor = 0;
-  const rowsHtml = detailed
-    ? `
-      <div class="row-list">
-        ${
-          sport.echauffement?.length
-            ? `<div class="row-group-label">Échauffement</div>${sport.echauffement
-                .map((ex) => renderExerciseLine(ex, seqCursor++))
-                .join('')}`
-            : ''
-        }
-        <div class="row-group-label">Séance (${sport.exercices.length} exercices)</div>
-        ${sport.exercices.map((ex) => renderExerciseLine(ex, seqCursor++)).join('')}
-        ${
-          sport.retourAuCalme?.length
-            ? `<div class="row-group-label">Retour au calme</div>${sport.retourAuCalme
-                .map((ex) => renderExerciseLine(ex, seqCursor++))
-                .join('')}`
-            : ''
-        }
-      </div>
-    `
-    : '';
+  const leadVideoEx = sport.exercices[0] || sport.sequence[0];
+  const badgeText = isUpcoming ? formatDayTitle(day.date) : 'Séance du jour';
 
   let actionButtons = '';
   if (paused && paused.date === day.date && paused.titre === sport.titre) {
     const stepNum = Math.min(sport.sequence.length, (paused.exIndex || 0) + 1);
     actionButtons = `
-      <button type="button" class="btn btn--primary btn--full" data-resume-workout="${escapeHtml(day.date)}">
-        Reprendre la séance (étape ${stepNum} / ${sport.sequence.length}) →
+      <button type="button" class="btn btn--coral btn--full" data-resume-workout="${escapeHtml(day.date)}">
+        Reprendre (${stepNum} / ${sport.sequence.length}) →
       </button>
-      <button type="button" class="btn btn--secondary btn--full" data-discard-paused="${escapeHtml(day.date)}">
+      <button type="button" class="btn btn--on-dark btn--full" data-discard-paused="${escapeHtml(day.date)}">
         Abandonner la séance en cours
       </button>
     `;
   } else {
     actionButtons = `
-      <button type="button" class="btn btn--primary btn--full" data-launch-workout="${escapeHtml(day.date)}">
+      <button type="button" class="btn btn--coral btn--full" data-launch-workout="${escapeHtml(day.date)}">
         ${isDone ? 'Refaire la séance →' : 'Commencer la séance →'}
       </button>
     `;
   }
 
+  const cardsHtml = sport.sequence
+    .map((ex, seqIdx) => {
+      const phaseBadge =
+        ex.phaseType === 'echauffement'
+          ? 'Échauffement'
+          : ex.phaseType === 'retour'
+            ? 'Retour au calme'
+            : ex.groupe;
+      const badgeVariant = ex.phaseType === 'exercice' ? '' : 'yellow';
+      const metaParts = [];
+      if (ex.phaseType === 'exercice' && ex.repos > 0) metaParts.push(`Repos ${ex.repos} s`);
+      if (ex.charge) metaParts.push(ex.charge);
+      else if (ex.materiel && ex.materiel !== 'Aucun') metaParts.push(ex.materiel);
+      const isAltSurface = ex.phaseType !== 'exercice';
+
+      return `
+        <article class="ex-video-card ${isAltSurface ? 'ex-video-card--mint' : ''}">
+          ${renderPortraitVideo(ex, { badge: phaseBadge, badgeVariant, eager: seqIdx < 2 })}
+          <div class="ex-video-body">
+            <div class="ex-video-head">
+              <h3 class="ex-video-name">${escapeHtml(ex.nom)}</h3>
+              <span class="ex-video-spec tabular">${escapeHtml(formatExerciseSpec(ex))}</span>
+            </div>
+            <p class="ex-video-cue">${escapeHtml(ex.consigne)}</p>
+            <div class="ex-video-foot">
+              <span class="ex-video-meta">${escapeHtml(metaParts.join(' · '))}</span>
+              <button type="button" class="ex-detail-btn" data-preview-day-exercise="${seqIdx}">
+                Consignes
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+
   return `
-    <section id="section-sport" class="section-block" aria-labelledby="heading-sport">
-      <h2 id="heading-sport" class="section-label">${showDatePrefix ? 'Prochaine séance' : 'Ta séance'}</h2>
-      <div class="card">
-        <div class="card-head">
-          <h3 class="card-title">${escapeHtml(sport.titre)}</h3>
-          <span class="card-meta tabular">${escapeHtml(metaText)}</span>
-        </div>
-        <p class="card-desc tabular">
-          ${escapeHtml(sport.groupes.join(' · '))} · ${sport.exercices.length} exercices · ~${sport.caloriesEstimees} kcal dépensées (estimation)
-        </p>
-        ${isDone ? '<div style="margin-top:10px"><span class="callout-done">Séance effectuée</span></div>' : ''}
-        ${sport.effort ? `<div class="callout-tip">${escapeHtml(sport.effort)}</div>` : ''}
-        ${rowsHtml}
-        <div class="card-actions">
-          ${actionButtons}
-          ${
-            !detailed
-              ? `<button type="button" class="btn btn--secondary btn--full" data-nav="training">Voir les vidéos et le détail →</button>`
-              : ''
-          }
-        </div>
+    <section class="hero-card" id="section-sport" aria-labelledby="sport-hero-title">
+      <div class="hero-top">
+        <span class="pill pill--yellow">${escapeHtml(badgeText)}</span>
+        ${isDone ? '<span class="pill pill--vivid">Terminée</span>' : `<span class="pill pill--on-dark tabular">${sport.exercices.length} exercices</span>`}
       </div>
+
+      <div class="hero-main">
+        <div>
+          <div class="hero-figures hero-figures--inline">
+            ${sport.debut ? `<div class="hero-big-time display-num">${escapeHtml(formatHourFr(sport.debut))}</div>` : ''}
+            <div class="hero-big-yellow display-num">${sport.dureeEstimee} min</div>
+          </div>
+          <h1 id="sport-hero-title" class="hero-heading">${escapeHtml(sport.titre)}</h1>
+          <div class="hero-meta tabular">
+            ${escapeHtml(sport.groupes.join(' · '))} · ~${sport.caloriesEstimees} kcal dépensées (estimation)
+          </div>
+        </div>
+
+        ${
+          leadVideoEx?.video
+            ? `
+              <div class="hero-video-thumb" aria-hidden="true">
+                <video
+                  src="${escapeHtml(leadVideoEx.video)}"
+                  poster="${escapeHtml(leadVideoEx.poster || '')}"
+                  autoplay muted loop playsinline preload="auto" data-managed-video
+                ></video>
+              </div>
+            `
+            : ''
+        }
+      </div>
+
+      <div class="hero-actions">${actionButtons}</div>
+    </section>
+
+    <section aria-labelledby="heading-session-ex">
+      <h2 id="heading-session-ex" class="section-heading">Déroulé en vidéo</h2>
+      <div class="exercise-grid">${cardsHtml}</div>
     </section>
   `;
 }
 
-/* Pure workout progression state machine */
+/* ==========================================================================
+   Pure Workout State Machine
+   ========================================================================== */
 export function buildWorkoutPlan(sport) {
   const sequence = Array.isArray(sport?.sequence)
     ? sport.sequence.map((ex) => ({ ...ex }))
@@ -163,9 +177,10 @@ export function createWorkoutState(sport, { date = '', resumeSnapshot = null } =
       ? [...resumeSnapshot.completedSetsByEx]
       : sequence.map(() => 0);
 
+  const isTimed = targetEx?.type === 'duree';
   return {
     date,
-    titre: sport?.titre || 'Séance de sport',
+    titre: sport?.titre || 'Séance du jour',
     groupes: sport?.groupes || [],
     caloriesEstimees: Number(sport?.caloriesEstimees) || 150,
     sequence,
@@ -173,13 +188,13 @@ export function createWorkoutState(sport, { date = '', resumeSnapshot = null } =
     exIndex: baseIdx,
     setIndex: baseSet,
     phase: targetEx ? 'active' : 'done',
-    remainingSeconds:
-      targetEx?.type === 'duree'
-        ? resumeSnapshot?.remainingSeconds > 0
-          ? resumeSnapshot.remainingSeconds
-          : targetEx.duree
-        : 0,
-    timerRunning: false,
+    remainingSeconds: isTimed
+      ? resumeSnapshot?.remainingSeconds > 0
+        ? resumeSnapshot.remainingSeconds
+        : targetEx.duree
+      : 0,
+    // Timed exercises start automatically together with the portrait video (single action!)
+    timerRunning: Boolean(isTimed),
     timerFinished: false,
     restSeconds: 0,
     restRunning: false,
@@ -266,14 +281,15 @@ export function completeCurrentSet(state) {
   }
 
   const nextEx = state.sequence[nextPos.exIndex];
+  const isTimed = nextEx.type === 'duree';
   return {
     ...state,
     completedSetsByEx,
     exIndex: nextPos.exIndex,
     setIndex: nextPos.setIndex,
     phase: 'active',
-    remainingSeconds: nextEx.type === 'duree' ? nextEx.duree : 0,
-    timerRunning: false,
+    remainingSeconds: isTimed ? nextEx.duree : 0,
+    timerRunning: isTimed,
     timerFinished: false,
     restSeconds: 0,
     restRunning: false,
@@ -287,13 +303,14 @@ export function advanceAfterRest(state) {
     return { ...state, phase: 'done', restRunning: false, finishedAtMs: Date.now() };
   }
   const nextEx = state.sequence[nextPos.exIndex];
+  const isTimed = nextEx.type === 'duree';
   return {
     ...state,
     exIndex: nextPos.exIndex,
     setIndex: nextPos.setIndex,
     phase: 'active',
-    remainingSeconds: nextEx.type === 'duree' ? nextEx.duree : 0,
-    timerRunning: false,
+    remainingSeconds: isTimed ? nextEx.duree : 0,
+    timerRunning: isTimed,
     timerFinished: false,
     restSeconds: 0,
     restRunning: false,
@@ -313,13 +330,14 @@ export function skipToNextExercise(state) {
   }
   const nextIdx = state.exIndex + 1;
   const nextEx = state.sequence[nextIdx];
+  const isTimed = nextEx.type === 'duree';
   return {
     ...state,
     exIndex: nextIdx,
     setIndex: 0,
     phase: 'active',
-    remainingSeconds: nextEx.type === 'duree' ? nextEx.duree : 0,
-    timerRunning: false,
+    remainingSeconds: isTimed ? nextEx.duree : 0,
+    timerRunning: isTimed,
     timerFinished: false,
     restSeconds: 0,
     restRunning: false,
@@ -331,13 +349,14 @@ export function goToPreviousStep(state) {
   const prev = getPrevPosition(state);
   if (!prev) return state;
   const prevEx = state.sequence[prev.exIndex];
+  const isTimed = prevEx.type === 'duree';
   return {
     ...state,
     exIndex: prev.exIndex,
     setIndex: prev.setIndex,
     phase: 'active',
-    remainingSeconds: prevEx.type === 'duree' ? prevEx.duree : 0,
-    timerRunning: false,
+    remainingSeconds: isTimed ? prevEx.duree : 0,
+    timerRunning: isTimed,
     timerFinished: false,
     restSeconds: 0,
     restRunning: false,
@@ -361,13 +380,14 @@ export function swapCurrentExercise(state, replacementRaw, libraryMap) {
   const nextSeq = [...state.sequence];
   nextSeq[state.exIndex] = resolved;
   const totalSets = nextSeq.reduce((sum, ex) => sum + Math.max(1, ex.series || 1), 0);
+  const isTimed = resolved.type === 'duree';
   return {
     ...state,
     sequence: nextSeq,
     totalSets,
     setIndex: 0,
-    remainingSeconds: resolved.type === 'duree' ? resolved.duree : 0,
-    timerRunning: false,
+    remainingSeconds: isTimed ? resolved.duree : 0,
+    timerRunning: isTimed,
     timerFinished: false,
     swapOpen: false,
   };
@@ -402,10 +422,6 @@ export function computeSessionOutcome(state) {
   };
 }
 
-/**
- * Discreet sound + vibration cue when a timed exercise or rest finishes
- * so Valentin can keep the phone on the floor.
- */
 function notifyTimerEnd() {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -483,9 +499,43 @@ export function createWorkoutPlayer(
     }, 200);
   }
 
-  function syncTimersAfterTransition() {
+  function syncActiveTimersAndVideo() {
     clearTick();
     if (!state) return;
+
+    const stageVideo = overlayEl.querySelector('.workout-stage-video video');
+
+    if (state.phase === 'active') {
+      const curEx = state.sequence[state.exIndex];
+      if (curEx?.type === 'duree') {
+        if (state.timerRunning && state.remainingSeconds > 0) {
+          if (stageVideo) playVideoSafely(stageVideo);
+          startCountdown(
+            state.remainingSeconds,
+            (left) => {
+              if (!state || state.phase !== 'active') return;
+              if (left !== state.remainingSeconds) {
+                state.remainingSeconds = left;
+                updateTimerDisplay();
+              }
+            },
+            () => {
+              if (!state || state.phase !== 'active') return;
+              state.remainingSeconds = 0;
+              state.timerRunning = false;
+              state.timerFinished = true;
+              notifyTimerEnd();
+              render();
+            }
+          );
+        } else if (stageVideo) {
+          pauseVideoSafely(stageVideo);
+        }
+      } else if (stageVideo) {
+        playVideoSafely(stageVideo);
+      }
+      return;
+    }
 
     if (state.phase === 'rest' && state.restRunning && state.restSeconds > 0) {
       startCountdown(
@@ -502,6 +552,7 @@ export function createWorkoutPlayer(
           notifyTimerEnd();
           state = advanceAfterRest(state);
           render();
+          syncActiveTimersAndVideo();
         }
       );
     }
@@ -529,13 +580,15 @@ export function createWorkoutPlayer(
   function render() {
     if (!state) return;
 
+    overlayEl.classList.toggle('is-rest-phase', state.phase === 'rest');
+
     const soundOn = isSoundEnabled();
     const curEx = state.sequence[state.exIndex];
     const progressPct =
       state.phase === 'done'
         ? 100
         : Math.round((computeCompletedSetIndex(state) / Math.max(1, state.totalSets)) * 100);
-    const stepLabel = state.phase === 'done' ? 'Séance terminée' : getStepHeaderLabel(curEx);
+    const stepLabel = state.phase === 'done' ? 'Terminée' : getStepHeaderLabel(curEx);
 
     const confirmBar = state.confirmExit
       ? `
@@ -566,14 +619,14 @@ export function createWorkoutPlayer(
           <div class="swap-panel">
             <div class="swap-panel-inner">
               <div class="swap-head">
-                <span>Remplacer par un autre exercice (${escapeHtml(curEx.groupe)})</span>
+                <span>Remplacer (${escapeHtml(curEx.groupe)})</span>
                 <button type="button" class="btn--ghost" data-w-action="toggle-swap">Annuler</button>
               </div>
               <div class="swap-options">
                 ${swapAlternatives
                   .map(
                     (alt) => `
-                      <button type="button" class="btn btn--secondary btn--pill" data-swap-to="${escapeHtml(alt.id)}">
+                      <button type="button" class="btn btn--white btn--pill" data-swap-to="${escapeHtml(alt.id)}">
                         ${escapeHtml(alt.nom)}
                       </button>
                     `
@@ -592,21 +645,15 @@ export function createWorkoutPlayer(
       const hasPrev = getPrevPosition(state) !== null;
       const isLastSetOverall = getNextPosition(state) === null;
       const isLastStep = state.exIndex + 1 >= state.sequence.length;
-      const phaseLabel =
-        curEx.phaseType === 'echauffement'
-          ? 'Échauffement'
-          : curEx.phaseType === 'retour'
-            ? 'Retour au calme'
-            : curEx.sousGroupe || curEx.groupe;
 
       let targetHtml = '';
       if (curEx.type === 'reps') {
         targetHtml = `
           <div class="workout-target-strip">
             <div>
-              <div class="workout-target-main tabular">${escapeHtml(curEx.fourchette || `${curEx.reps} répétitions`)}</div>
-              <div class="workout-target-sub">
-                Série ${state.setIndex + 1} sur ${curEx.series}${curEx.charge ? ` · ${escapeHtml(curEx.charge)}` : ''}
+              <div class="workout-target-main display-num">${escapeHtml(curEx.fourchette || `${curEx.reps} rép.`)}</div>
+              <div class="workout-target-sub tabular">
+                Série ${state.setIndex + 1} / ${curEx.series}${curEx.charge ? ` · ${escapeHtml(curEx.charge)}` : ''}
               </div>
             </div>
           </div>
@@ -615,7 +662,7 @@ export function createWorkoutPlayer(
         targetHtml = `
           <div class="workout-target-strip">
             <div>
-              <div class="workout-target-main tabular ${state.timerFinished ? 'is-finished' : ''}" data-live-timer>
+              <div class="workout-target-main display-num ${state.timerFinished ? 'is-finished' : ''}" data-live-timer>
                 ${formatCountdown(state.remainingSeconds)}
               </div>
               <div class="workout-target-sub">
@@ -623,14 +670,14 @@ export function createWorkoutPlayer(
                   state.timerFinished
                     ? 'Temps écoulé'
                     : state.timerRunning
-                      ? 'Minuteur en cours'
-                      : curEx.fourchette || `${formatDurationSummary(curEx.duree)}`
+                      ? 'En cours'
+                      : 'En pause'
                 }
               </div>
             </div>
             <div class="workout-timer-actions">
-              <button type="button" class="btn btn--secondary btn--pill" data-w-action="toggle-ex-timer">
-                ${state.timerRunning ? `${ICONS.pause} Pause` : `${ICONS.play} ${state.remainingSeconds < curEx.duree && state.remainingSeconds > 0 ? 'Reprendre' : 'Démarrer'}`}
+              <button type="button" class="btn btn--on-dark btn--pill" data-w-action="toggle-ex-timer">
+                ${state.timerRunning ? `${ICONS.pause} Pause` : `${ICONS.play} Reprendre`}
               </button>
               <button type="button" class="icon-btn" data-w-action="reset-ex-timer" aria-label="Réinitialiser le minuteur">
                 ${ICONS.reset}
@@ -640,49 +687,43 @@ export function createWorkoutPlayer(
         `;
       }
 
-      const cuesHtml =
-        curEx.points?.length > 0
-          ? `<div class="workout-cues-card"><ul class="cue-list">${curEx.points
-              .map((p) => `<li class="cue-item">${escapeHtml(p)}</li>`)
-              .join('')}</ul></div>`
-          : `<div class="workout-cues-card"><p class="card-desc">${escapeHtml(curEx.consigne)}</p></div>`;
-
       bodyHtml = `
         <div class="workout-head-row">
-          <div>
-            <div class="workout-phase">${escapeHtml(phaseLabel)}</div>
-            <h2 class="workout-ex-name">${escapeHtml(curEx.nom)}</h2>
-          </div>
+          <h2 class="workout-ex-name">${escapeHtml(curEx.nom)}</h2>
           ${
             swapAlternatives.length > 0
-              ? `<button type="button" class="btn btn--secondary btn--pill" data-w-action="toggle-swap">Remplacer</button>`
+              ? `<button type="button" class="btn btn--white btn--pill" data-w-action="toggle-swap">Remplacer</button>`
               : ''
           }
         </div>
 
-        ${renderExerciseMedia(curEx, { loop: true })}
+        <div class="workout-stage-video">
+          ${renderPortraitVideo(curEx, { interactive: true, eager: true })}
+        </div>
+
         ${targetHtml}
-        ${cuesHtml}
+
+        <div class="workout-cue-line">${escapeHtml(curEx.consigne)}</div>
       `;
 
       const primaryLabel = isLastSetOverall
         ? 'Terminer la séance'
         : curEx.phaseType === 'echauffement'
-          ? 'Échauffement fait · Continuer'
+          ? 'Échauffement fait →'
           : curEx.phaseType === 'retour'
             ? 'Terminer la séance'
-            : 'Série validée';
+            : `${ICONS.check} Série validée`;
 
       footerHtml = `
         <div class="workout-footer-inner">
-          <button type="button" class="btn btn--primary btn--full" data-w-action="complete-set">
+          <button type="button" class="btn btn--coral btn--full" data-w-action="complete-set">
             ${primaryLabel}
           </button>
           <div class="workout-nav-row">
-            <button type="button" class="btn btn--secondary" data-w-action="prev" ${hasPrev ? '' : 'disabled'}>
+            <button type="button" class="btn btn--white" data-w-action="prev" ${hasPrev ? '' : 'disabled'}>
               ${ICONS.prev} Précédent
             </button>
-            <button type="button" class="btn btn--secondary" data-w-action="next-ex">
+            <button type="button" class="btn btn--white" data-w-action="next-ex">
               ${isLastStep ? 'Terminer' : 'Passer'} ${ICONS.next}
             </button>
           </div>
@@ -692,30 +733,33 @@ export function createWorkoutPlayer(
       const nextPos = getNextPosition(state);
       const nextEx = nextPos ? state.sequence[nextPos.exIndex] : null;
       const nextSpec = nextEx
-        ? `${nextEx.series > 1 ? `Série ${nextPos.setIndex + 1}/${nextEx.series} · ` : ''}${
-            nextEx.fourchette || (nextEx.type === 'duree' ? `${nextEx.duree} s` : `${nextEx.reps} répétitions`)
+        ? `${nextEx.series > 1 ? `Série ${nextPos.setIndex + 1} / ${nextEx.series} · ` : ''}${
+            nextEx.fourchette || (nextEx.type === 'duree' ? `${nextEx.duree} s` : `${nextEx.reps} rép.`)
           }`
         : '';
 
       bodyHtml = `
         <div class="rest-screen">
-          <div class="rest-label">Repos</div>
-          <div class="rest-timer tabular" data-live-timer>${formatCountdown(state.restSeconds)}</div>
+          <span class="pill pill--on-dark">Repos</span>
+          <div class="rest-timer display-num" data-live-timer>${formatCountdown(state.restSeconds)}</div>
 
           <div class="rest-controls">
-            <button type="button" class="btn btn--secondary btn--pill" data-w-action="toggle-rest-timer">
+            <button type="button" class="btn btn--on-dark btn--pill" data-w-action="toggle-rest-timer">
               ${state.restRunning ? `${ICONS.pause} Pause` : `${ICONS.play} Reprendre`}
             </button>
-            <button type="button" class="btn btn--secondary btn--pill" data-w-action="add-rest">+15 s</button>
+            <button type="button" class="btn btn--on-dark btn--pill" data-w-action="add-rest">+15 s</button>
           </div>
 
           ${
             nextEx
               ? `
                 <div class="rest-next-card">
-                  <div class="rest-next-kicker">À suivre</div>
-                  <div class="rest-next-title">${escapeHtml(nextEx.nom)}</div>
-                  <div class="rest-next-spec tabular">${escapeHtml(nextSpec)}</div>
+                  ${nextEx.poster ? `<img class="rest-next-thumb" src="${escapeHtml(nextEx.poster)}" alt="" />` : ''}
+                  <div>
+                    <div class="pill pill--mint" style="margin-bottom:6px">À suivre</div>
+                    <div class="rest-next-title">${escapeHtml(nextEx.nom)}</div>
+                    <div class="rest-next-spec tabular">${escapeHtml(nextSpec)}</div>
+                  </div>
                 </div>
               `
               : ''
@@ -725,14 +769,14 @@ export function createWorkoutPlayer(
 
       footerHtml = `
         <div class="workout-footer-inner">
-          <button type="button" class="btn btn--primary btn--full" data-w-action="skip-rest">
-            Passer le repos
+          <button type="button" class="btn btn--coral btn--full" data-w-action="skip-rest">
+            Passer le repos →
           </button>
           <div class="workout-nav-row">
-            <button type="button" class="btn btn--secondary" data-w-action="prev">
+            <button type="button" class="btn btn--on-dark" data-w-action="prev">
               ${ICONS.prev} Précédent
             </button>
-            <button type="button" class="btn btn--secondary" data-w-action="next-ex">
+            <button type="button" class="btn btn--on-dark" data-w-action="next-ex">
               Passer ${ICONS.next}
             </button>
           </div>
@@ -743,55 +787,53 @@ export function createWorkoutPlayer(
 
       bodyHtml = `
         <div class="done-screen">
-          <div>
-            <span class="callout-done">Terminée</span>
-            <h2 class="done-title" style="margin-top:10px">Séance terminée</h2>
-            <p class="card-desc">${escapeHtml(state.titre)}</p>
+          <div class="done-banner">
+            <span class="pill pill--yellow">Terminée</span>
+            <h2 class="done-title">Séance terminée</h2>
+            <p class="done-sub">${escapeHtml(state.titre)}</p>
           </div>
 
           <div class="done-metrics">
             <div class="done-metric">
-              <div class="done-metric-val tabular">${escapeHtml(formatDurationSummary(outcome.elapsedSeconds))}</div>
+              <div class="done-metric-val display-num">${escapeHtml(formatDurationSummary(outcome.elapsedSeconds))}</div>
               <div class="done-metric-lbl">Durée réelle</div>
             </div>
             <div class="done-metric">
-              <div class="done-metric-val tabular">${outcome.mainDoneCount} / ${outcome.mainTotal}</div>
-              <div class="done-metric-lbl">Exercices faits</div>
+              <div class="done-metric-val display-num">${outcome.mainDoneCount} / ${outcome.mainTotal}</div>
+              <div class="done-metric-lbl">Exercices</div>
             </div>
             <div class="done-metric">
-              <div class="done-metric-val tabular">~${outcome.caloriesEstimees}</div>
-              <div class="done-metric-lbl">kcal (estimation)</div>
+              <div class="done-metric-val display-num">~${outcome.caloriesEstimees}</div>
+              <div class="done-metric-lbl">kcal (est.)</div>
             </div>
           </div>
 
           <div class="card">
-            <div class="row-list row-list--flush">
-              ${state.sequence
-                .map((ex, i) => {
-                  const doneSets = state.completedSetsByEx[i] || 0;
-                  const status =
-                    ex.series === 1
-                      ? doneSets > 0
-                        ? 'Fait'
-                        : 'Passé'
-                      : `${doneSets} / ${ex.series} séries`;
-                  return `
-                    <div class="history-row">
-                      <span>${escapeHtml(ex.nom)}</span>
-                      <span class="history-meta tabular">${escapeHtml(status)}</span>
-                    </div>
-                  `;
-                })
-                .join('')}
-            </div>
+            ${state.sequence
+              .map((ex, i) => {
+                const doneSets = state.completedSetsByEx[i] || 0;
+                const status =
+                  ex.series === 1
+                    ? doneSets > 0
+                      ? 'Fait'
+                      : 'Passé'
+                    : `${doneSets} / ${ex.series} séries`;
+                return `
+                  <div class="history-row">
+                    <span class="history-title">${escapeHtml(ex.nom)}</span>
+                    <span class="history-meta tabular">${escapeHtml(status)}</span>
+                  </div>
+                `;
+              })
+              .join('')}
           </div>
         </div>
       `;
 
       footerHtml = `
         <div class="workout-footer-inner">
-          <button type="button" class="btn btn--primary btn--full" data-w-action="finish-save">
-            Séance terminée
+          <button type="button" class="btn btn--coral btn--full" data-w-action="finish-save">
+            Enregistrer la séance
           </button>
         </div>
       `;
@@ -844,12 +886,14 @@ export function createWorkoutPlayer(
           state.confirmExit = !state.confirmExit;
           state.swapOpen = false;
           render();
+          syncActiveTimersAndVideo();
         }
         break;
       }
       case 'cancel-exit': {
         state.confirmExit = false;
         render();
+        syncActiveTimersAndVideo();
         break;
       }
       case 'pause-exit': {
@@ -879,11 +923,13 @@ export function createWorkoutPlayer(
         state.swapOpen = !state.swapOpen;
         state.confirmExit = false;
         render();
+        syncActiveTimersAndVideo();
         break;
       }
       case 'toggle-sound': {
         setSoundEnabled(!isSoundEnabled());
         render();
+        syncActiveTimersAndVideo();
         break;
       }
       case 'toggle-ex-timer': {
@@ -893,30 +939,14 @@ export function createWorkoutPlayer(
           clearTick();
           state.timerRunning = false;
           render();
+          syncActiveTimersAndVideo();
         } else {
           const secs = state.remainingSeconds > 0 ? state.remainingSeconds : curEx.duree;
           state.remainingSeconds = secs;
           state.timerRunning = true;
           state.timerFinished = false;
           render();
-          startCountdown(
-            secs,
-            (left) => {
-              if (!state || state.phase !== 'active') return;
-              if (left !== state.remainingSeconds) {
-                state.remainingSeconds = left;
-                updateTimerDisplay();
-              }
-            },
-            () => {
-              if (!state || state.phase !== 'active') return;
-              state.remainingSeconds = 0;
-              state.timerRunning = false;
-              state.timerFinished = true;
-              notifyTimerEnd();
-              render();
-            }
-          );
+          syncActiveTimersAndVideo();
         }
         break;
       }
@@ -925,16 +955,19 @@ export function createWorkoutPlayer(
         if (!curEx || curEx.type !== 'duree') return;
         clearTick();
         state.remainingSeconds = curEx.duree;
-        state.timerRunning = false;
+        state.timerRunning = true;
         state.timerFinished = false;
         render();
+        syncActiveTimersAndVideo();
         break;
       }
       case 'complete-set': {
         clearTick();
+        const strip = overlayEl.querySelector('.workout-target-strip');
+        if (strip) strip.classList.add('is-validated');
         state = completeCurrentSet(state);
         render();
-        syncTimersAfterTransition();
+        syncActiveTimersAndVideo();
         break;
       }
       case 'toggle-rest-timer': {
@@ -946,7 +979,7 @@ export function createWorkoutPlayer(
         } else {
           state.restRunning = true;
           render();
-          syncTimersAfterTransition();
+          syncActiveTimersAndVideo();
         }
         break;
       }
@@ -954,25 +987,28 @@ export function createWorkoutPlayer(
         if (state.phase !== 'rest') return;
         state.restSeconds += 15;
         render();
-        if (state.restRunning) syncTimersAfterTransition();
+        if (state.restRunning) syncActiveTimersAndVideo();
         break;
       }
       case 'skip-rest': {
         clearTick();
         state = advanceAfterRest(state);
         render();
+        syncActiveTimersAndVideo();
         break;
       }
       case 'prev': {
         clearTick();
         state = goToPreviousStep(state);
         render();
+        syncActiveTimersAndVideo();
         break;
       }
       case 'next-ex': {
         clearTick();
         state = skipToNextExercise(state);
         render();
+        syncActiveTimersAndVideo();
         break;
       }
       case 'finish-save': {
@@ -995,12 +1031,6 @@ export function createWorkoutPlayer(
   }
 
   function onOverlayClick(event) {
-    const ytBtn = event.target.closest('[data-load-youtube]');
-    if (ytBtn) {
-      mountYouTubeEmbed(ytBtn);
-      return;
-    }
-
     const swapBtn = event.target.closest('[data-swap-to]');
     if (swapBtn && state) {
       const catalog = getCatalog?.() || { map: new Map() };
@@ -1009,6 +1039,7 @@ export function createWorkoutPlayer(
         clearTick();
         state = swapCurrentExercise(state, alt, catalog.map);
         render();
+        syncActiveTimersAndVideo();
       }
       return;
     }
@@ -1024,6 +1055,7 @@ export function createWorkoutPlayer(
 
   function open(sport, { date = '', resume = false } = {}) {
     clearTick();
+    pauseAllVideos(document);
     const resumeSnapshot = resume ? getPausedWorkout(date) : null;
     state = createWorkoutState(sport, { date, resumeSnapshot });
     overlayEl.hidden = false;
@@ -1032,13 +1064,16 @@ export function createWorkoutPlayer(
     document.addEventListener('keydown', onKeyDown);
     requestWakeLock();
     render();
+    syncActiveTimersAndVideo();
   }
 
   function close() {
     clearTick();
+    pauseAllVideos(overlayEl);
     releaseWakeLock();
     state = null;
     overlayEl.hidden = true;
+    overlayEl.classList.remove('is-rest-phase');
     overlayEl.innerHTML = '';
     document.body.classList.remove('no-scroll');
     overlayEl.removeEventListener('click', onOverlayClick);

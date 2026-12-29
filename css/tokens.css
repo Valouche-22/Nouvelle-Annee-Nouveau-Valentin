@@ -1,91 +1,66 @@
 :root {
   color-scheme: light;
 
-  /* Warm paper canvas — same visual family as Les Maîtres & GrammaMaître */
-  --bg: #f7f6f2;
-  --bg-translucent: rgba(247, 246, 242, 0.94);
+  /* Imposed vibrant editorial-sport palette */
+  --bg: #f6f3ec;
+  --bg-translucent: rgba(246, 243, 236, 0.94);
   --surface: #ffffff;
-  --surface-subtle: #efeee8;
-  --surface-active: #e5e4dc;
+  --surface-mint: #dce8df;
+  --surface-mint-soft: #eaf2ec;
+  --surface-cream-deep: #ede8dc;
 
-  /* Monochrome ink with verified WCAG AA+ contrast */
-  --ink: #252722;
-  --ink-secondary: #585852;
-  --ink-muted: #6c6c64;
+  /* Core brand hues */
+  --green: #1e5b45;
+  --green-light: #256f54;
+  --green-dark: #154534;
+  --green-vivid: #2fa36b;
+  --green-vivid-hover: #258d5b;
 
-  /* Subtle 1px hairlines, zero shadows */
-  --border: #e3e2db;
-  --border-strong: #c9c8bf;
+  /* High-energy accents (strict WCAG AA+ ink pairings) */
+  --coral: #ff6b4a;
+  --coral-hover: #f25836;
+  --coral-soft: #ffe6df;
+  --coral-ink: #1b231e;
+  --coral-text: #c93d1e;
 
-  /* Single functional accent: deep calm sage green */
-  --accent: #5b6a51;
-  --accent-hover: #4b5842;
-  --accent-text: #4a5941;
-  --accent-soft: #eef3eb;
-  --accent-ink: #ffffff;
+  --yellow: #ffc53d;
+  --yellow-soft: #fff2cc;
+  --yellow-ink: #232b26;
 
-  /* Active navigation pill (monochrome black, GrammaMaître signature) */
-  --nav-active-bg: #252722;
-  --nav-active-ink: #ffffff;
+  /* Typography ink */
+  --ink: #232b26;
+  --ink-secondary: #525b55;
+  --ink-on-green: #ffffff;
+  --ink-on-green-soft: #dce8df;
 
-  /* Soft semantic pastels (background pastel + dark ink) */
-  --done-bg: #ebf3e7;
-  --done-ink: #2c4724;
-  --tip-bg: #faf6e6;
-  --tip-ink: #57491c;
-  --danger: #9b2c2c;
-  --danger-soft: #fcecec;
+  /* Borders */
+  --border: #e8e3d9;
+  --border-strong: #cfc8ba;
+  --border-mint: #c5d9ca;
 
-  /* Single sans-serif family everywhere */
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Danger (exit/abandon only) */
+  --danger: #b52b27;
+  --danger-soft: #fdebe9;
 
-  /* Layout & radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  /* Self-hosted modern typography */
+  --font-display: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
   --radius-pill: 999px;
 
-  --header-height: 54px;
-  --mobile-nav-height: 60px;
-  --content-max: 640px;
+  /* Spacing & layout */
+  --mobile-nav-height: 68px;
+  --content-max: 620px;
+  --content-desktop: 920px;
 
-  /* Restrained motion */
+  /* Crisp tactile motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 140ms;
-  --duration-base: 200ms;
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-
-  /* Warm dark charcoal — never cold blue-black */
-  --bg: #171715;
-  --bg-translucent: rgba(23, 23, 21, 0.94);
-  --surface: #20201d;
-  --surface-subtle: #2a2a26;
-  --surface-active: #34342f;
-
-  --ink: #f1f0eb;
-  --ink-secondary: #bab9b0;
-  --ink-muted: #94938a;
-
-  --border: #2f2f2a;
-  --border-strong: #46463f;
-
-  /* Same calm sage accent adapted for dark */
-  --accent: #8fa382;
-  --accent-hover: #a1b495;
-  --accent-text: #a7ba9b;
-  --accent-soft: rgba(143, 163, 130, 0.16);
-  --accent-ink: #151713;
-
-  --nav-active-bg: #f1f0eb;
-  --nav-active-ink: #171715;
-
-  --done-bg: rgba(143, 163, 130, 0.18);
-  --done-ink: #bfd2b2;
-  --tip-bg: rgba(212, 190, 120, 0.13);
-  --tip-ink: #e4d297;
-  --danger: #e88383;
-  --danger-soft: rgba(232, 131, 131, 0.15);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 150ms;
+  --duration-base: 210ms;
 }

@@ -1,14 +1,14 @@
 {
-  "name": "Nouvelle Année, Nouveau Valentin",
-  "short_name": "Nouveau Valentin",
-  "description": "Carnet quotidien : cours, séances haut du corps, dîners végétariens rapides et courses.",
+  "name": "Sport & repas",
+  "short_name": "Sport & repas",
+  "description": "Planning quotidien : cours, séances haut du corps, dîners rapides et courses.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F7F6F2",
-  "theme_color": "#5B6A51",
+  "background_color": "#F6F3EC",
+  "theme_color": "#1E5B45",
   "icons": [
     {
       "src": "./assets/icons/icon.svg",

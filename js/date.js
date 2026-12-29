@@ -146,6 +146,14 @@ export function formatTimeDisplay(hhmm) {
   return `${pad2(h)}:${pad2(m)}`;
 }
 
+export function formatHourFr(hhmm) {
+  const mins = timeToMinutes(hhmm);
+  if (mins === null) return hhmm || '';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${pad2(h)} h ${pad2(m)}`;
+}
+
 export function addMinutesToTime(hhmm, deltaMinutes) {
   const base = timeToMinutes(hhmm);
   if (base === null || !Number.isFinite(deltaMinutes)) return null;

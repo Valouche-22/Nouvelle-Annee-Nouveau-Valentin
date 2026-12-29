@@ -18,12 +18,7 @@ export function buildExerciseCatalog(exerciseData) {
       map.set(ex.id, ex);
     }
   }
-  return {
-    map,
-    list,
-    regleProgression: exerciseData?.regleProgression || '',
-    noteHonnete: exerciseData?.noteHonnete || '',
-  };
+  return { map, list };
 }
 
 export function getLaunchBounds(planning) {
@@ -53,7 +48,7 @@ export function getDefaultDisplayDate(planning, realTodayIso) {
 }
 
 /**
- * Temporary 7-day navigation (4–10 Jan 2027) is active while:
+ * Temporary 7-day selector (4–10 Jan 2027) is active while:
  * - realToday <= finSemaineLancement (2027-01-10), AND
  * - planning.json provides at least 3 days in that launch week.
  * Automatically disables itself on Monday 11 January 2027 (or when Muse pushes a 2-day rolling file).
@@ -154,13 +149,12 @@ export function resolveExercise(raw, libraryMap, phaseType = 'exercice') {
     charge: raw.charge || '',
     materiel: raw.materiel || base?.materiel || '',
     video: raw.video || base?.video || '',
-    youtubeId: raw.youtubeId || base?.youtubeId || '',
     poster: raw.poster || base?.poster || '',
-    videoSource: raw.videoSource || base?.videoSource || '',
+    objectPosition: raw.objectPosition || base?.objectPosition || '',
     consigne:
       raw.consigne ||
       base?.consigne ||
-      'Garde un mouvement propre, contrôlé et respire régulièrement.',
+      'Mouvement propre, contrôlé, respiration régulière.',
     points,
     varianteFacile: raw.varianteFacile || base?.varianteFacile || '',
     varianteDifficile: raw.varianteDifficile || base?.varianteDifficile || '',
@@ -181,7 +175,7 @@ export function getEffectiveSport(day, sportDebut, libraryMap) {
   const rawWarmup =
     Array.isArray(day.sport.echauffement) && day.sport.echauffement.length > 0
       ? day.sport.echauffement
-      : [{ id: 'echauffement-epaules', duree: 180, repos: 20 }];
+      : [{ id: 'echauffement-epaules', duree: 120, repos: 15 }];
   const echauffement = rawWarmup
     .map((item) => resolveExercise(item, libraryMap, 'echauffement'))
     .filter(Boolean);
@@ -212,10 +206,8 @@ export function getEffectiveSport(day, sportDebut, libraryMap) {
     fin,
     dureeEstimee,
     caloriesEstimees,
-    titre: day.sport.titre || groupes.join(' · ') || 'Séance de sport',
+    titre: day.sport.titre || groupes.join(' · ') || 'Séance du jour',
     groupes,
-    effort: day.sport.effort || '',
-    note: day.sport.note || '',
     echauffement,
     exercices,
     retourAuCalme,
@@ -228,13 +220,8 @@ export function getDayByDate(planning, dateIso) {
   return planning.jours.find((j) => j && j.date === dateIso) || null;
 }
 
-export function findDayWithCourses(planning, preferredDate = null) {
-  if (!planning || !Array.isArray(planning.jours)) return null;
-  if (preferredDate) {
-    const exact = getDayByDate(planning, preferredDate);
-    if (exact?.courses?.articles?.length > 0) return exact;
-  }
-  return planning.jours.find((j) => j?.courses?.articles?.length > 0) || null;
+export function dayHasCourses(day) {
+  return Boolean(day?.courses && Array.isArray(day.courses.articles) && day.courses.articles.length > 0);
 }
 
 export function findNextWorkoutDay(planning, fromDateIso, libraryMap) {
@@ -276,7 +263,7 @@ export function getSwapAlternatives(currentExercise, exerciseList, usedIds = [])
 }
 
 /**
- * Merges university classes, groceries, workout, and dinner into one chronological list.
+ * Pure chronological list helper (used for class status & next-event resolution).
  * Never includes transport / bus entries.
  */
 export function buildTimeline(
@@ -298,24 +285,18 @@ export function buildTimeline(
         fin: c.fin || '',
         titre: c.titre,
         sub: subParts.join(' · '),
-        actionTab: null,
-        actionTarget: null,
-        actionLabel: null,
       });
     }
   }
 
-  if (day.courses && Array.isArray(day.courses.articles) && day.courses.articles.length > 0) {
+  if (dayHasCourses(day)) {
     items.push({
       order: order++,
       kind: 'courses',
       debut: day.courses.debut || '',
       fin: day.courses.fin || '',
-      titre: `Courses · ${day.courses.magasin || 'Super U'}`,
+      titre: day.courses.magasin || 'Super U Arradon',
       sub: `${day.courses.articles.length} articles`,
-      actionTab: 'food',
-      actionTarget: 'section-courses',
-      actionLabel: 'Liste →',
     });
   }
 
@@ -327,31 +308,19 @@ export function buildTimeline(
       debut: effectiveSport.debut,
       fin: effectiveSport.fin,
       titre: effectiveSport.titre,
-      sub: `${effectiveSport.dureeEstimee} min · ~${effectiveSport.caloriesEstimees} kcal (estimation)`,
-      actionTab: 'training',
-      actionTarget: 'section-sport',
-      actionLabel: workoutDone ? 'Terminée →' : 'Séance →',
+      sub: `${effectiveSport.dureeEstimee} min`,
       done: workoutDone,
     });
   }
 
   if (day.repas && day.repas.nom) {
-    const totalMin =
-      (Number(day.repas.tempsPreparation) || 0) + (Number(day.repas.tempsCuisson) || 0);
-    const subParts = [];
-    if (totalMin > 0) subParts.push(`${totalMin} min`);
-    if (Number(day.repas.calories) > 0) subParts.push(`~${day.repas.calories} kcal`);
-    if (Number(day.repas.proteines) > 0) subParts.push(`~${day.repas.proteines} g protéines`);
     items.push({
       order: order++,
       kind: 'repas',
       debut: day.repas.heure || '19:30',
       fin: '',
-      titre: `Dîner · ${day.repas.nom}`,
-      sub: subParts.join(' · '),
-      actionTab: 'food',
-      actionTarget: 'section-repas',
-      actionLabel: 'Recette →',
+      titre: day.repas.nom,
+      sub: '',
     });
   }
 

@@ -1,10 +1,9 @@
 {
-  "version": 3,
+  "version": 4,
   "misAJourLe": "2027-01-04T06:00:00+01:00",
   "debutApplication": "2027-01-04",
   "finSemaineLancement": "2027-01-10",
   "sportDebut": "2027-01-07",
-  "objectif": "Perdre environ 5 kg de gras et prendre du muscle (bras, pectoraux, abdos, dos).",
   "jours": [
     {
       "date": "2027-01-04",
@@ -24,7 +23,6 @@
         "fin": "15:15",
         "magasin": "Super U Arradon",
         "budgetMax": 50,
-        "note": "Studio vide au départ : dîners du lundi au jeudi + basiques placard pour démarrer. Tout tient dans un grand sac.",
         "articles": [
           {
             "id": "oeufs-6",
@@ -42,7 +40,7 @@
           },
           {
             "id": "fromage-frais",
-            "nom": "Fromage frais nature à tartiner",
+            "nom": "Fromage frais nature",
             "quantite": "150 g",
             "prix": 1.95,
             "rayon": "Frais"
@@ -50,83 +48,83 @@
           {
             "id": "salade-sachet",
             "nom": "Salade verte lavée",
-            "quantite": "Sachet 125 g",
+            "quantite": "125 g",
             "prix": 1.55,
             "rayon": "Fruits et légumes"
           },
           {
             "id": "tomates-cerises",
             "nom": "Tomates cerises",
-            "quantite": "Barquette 250 g",
+            "quantite": "250 g",
             "prix": 2.2,
             "rayon": "Fruits et légumes"
+          },
+          {
+            "id": "thon-naturel",
+            "nom": "Thon au naturel",
+            "quantite": "1 boîte (140 g égouttés)",
+            "prix": 2.35,
+            "rayon": "Poisson et conserves"
           },
           {
             "id": "pates-completes",
             "nom": "Pâtes complètes",
             "quantite": "500 g",
             "prix": 1.75,
-            "rayon": "Épicerie et conserves"
+            "rayon": "Épicerie"
           },
           {
             "id": "lentilles-corail",
             "nom": "Lentilles corail sèches",
             "quantite": "500 g",
             "prix": 2.1,
-            "rayon": "Épicerie et conserves"
+            "rayon": "Épicerie"
           },
           {
             "id": "coulis-tomate",
             "nom": "Coulis de tomate nature",
             "quantite": "2 × 200 g",
             "prix": 1.65,
-            "rayon": "Épicerie et conserves"
+            "rayon": "Épicerie"
           },
           {
             "id": "tortillas-ble",
             "nom": "Tortillas de blé",
-            "quantite": "Paquet de 6 (240 g)",
+            "quantite": "Paquet de 6",
             "prix": 1.95,
-            "rayon": "Épicerie et conserves"
-          },
-          {
-            "id": "haricots-rouges",
-            "nom": "Haricots rouges cuits",
-            "quantite": "Boîte 265 g égouttés",
-            "prix": 1.3,
-            "rayon": "Épicerie et conserves"
+            "rayon": "Épicerie"
           },
           {
             "id": "mais-doux",
             "nom": "Maïs doux en grains",
-            "quantite": "Petite boîte 140 g égouttés",
+            "quantite": "140 g égouttés",
             "prix": 1.15,
-            "rayon": "Épicerie et conserves"
+            "rayon": "Épicerie"
           },
           {
             "id": "pain-complet",
             "nom": "Pain complet en tranches",
             "quantite": "400 g",
             "prix": 1.85,
-            "rayon": "Épicerie et conserves"
+            "rayon": "Épicerie"
           },
           {
             "id": "semoule-moyenne",
-            "nom": "Semoule de blé moyenne",
+            "nom": "Semoule moyenne",
             "quantite": "500 g",
             "prix": 1.6,
-            "rayon": "Épicerie et conserves"
+            "rayon": "Épicerie"
           },
           {
             "id": "pois-chiches",
             "nom": "Pois chiches cuits",
-            "quantite": "Bocal 240 g égouttés",
+            "quantite": "240 g égouttés",
             "prix": 1.65,
-            "rayon": "Épicerie et conserves"
+            "rayon": "Épicerie"
           },
           {
             "id": "poelee-legumes",
-            "nom": "Poêlée de légumes surgelés nature",
+            "nom": "Poêlée de légumes surgelés",
             "quantite": "600 g",
             "prix": 2.6,
             "rayon": "Surgelés"
@@ -136,7 +134,7 @@
             "nom": "Huile d'olive vierge extra",
             "quantite": "50 cl",
             "prix": 5.9,
-            "rayon": "Basiques — première semaine",
+            "rayon": "Basiques (studio vide)",
             "basique": true
           },
           {
@@ -144,7 +142,7 @@
             "nom": "Sel fin et poivre moulu",
             "quantite": "2 flacons",
             "prix": 2.8,
-            "rayon": "Basiques — première semaine",
+            "rayon": "Basiques (studio vide)",
             "basique": true
           },
           {
@@ -152,7 +150,7 @@
             "nom": "Herbes de Provence",
             "quantite": "1 flacon",
             "prix": 2.1,
-            "rayon": "Basiques — première semaine",
+            "rayon": "Basiques (studio vide)",
             "basique": true
           },
           {
@@ -160,7 +158,7 @@
             "nom": "Curry doux en poudre",
             "quantite": "1 flacon",
             "prix": 2.25,
-            "rayon": "Basiques — première semaine",
+            "rayon": "Basiques (studio vide)",
             "basique": true
           },
           {
@@ -168,7 +166,7 @@
             "nom": "Vinaigre balsamique",
             "quantite": "25 cl",
             "prix": 2.4,
-            "rayon": "Basiques — première semaine",
+            "rayon": "Basiques (studio vide)",
             "basique": true
           }
         ]
@@ -176,25 +174,24 @@
       "sport": null,
       "repas": {
         "heure": "19:30",
-        "nom": "Pâtes aux lentilles corail et sauce tomate",
+        "nom": "Pâtes aux lentilles corail et feta",
         "tempsPreparation": 3,
-        "tempsCuisson": 12,
-        "calories": 550,
+        "tempsCuisson": 11,
+        "calories": 560,
         "proteines": 28,
-        "astuce": "Une seule casserole : les pâtes et les lentilles corail cuisent dans la même eau. Referme bien le reste de feta (80 g) pour jeudi.",
         "ingredients": [
           { "nom": "Pâtes complètes", "quantite": "70 g", "articleId": "pates-completes" },
           { "nom": "Lentilles corail sèches", "quantite": "50 g", "articleId": "lentilles-corail" },
-          { "nom": "Coulis de tomate nature", "quantite": "200 g (1 brique)", "articleId": "coulis-tomate" },
+          { "nom": "Coulis de tomate nature", "quantite": "200 g", "articleId": "coulis-tomate" },
           { "nom": "Feta", "quantite": "70 g", "articleId": "feta-150" },
           { "nom": "Huile d'olive", "quantite": "1 c. à café", "articleId": "huile-olive" },
           { "nom": "Herbes de Provence, sel, poivre", "quantite": "Au goût", "articleId": "herbes-provence" }
         ],
         "etapes": [
-          "Porte une casserole d'eau salée à ébullition et rince les lentilles corail dans une passoire.",
-          "Verse les pâtes complètes et les lentilles corail ensemble dans l'eau bouillante et laisse cuire 10 minutes à frémissement.",
-          "Égoutte, remets dans la casserole hors du feu, puis ajoute le coulis de tomate, l'huile d'olive, les herbes de Provence et du poivre.",
-          "Mélange 1 minute sur feu très doux, sers dans une assiette creuse et émiette la feta par-dessus."
+          "Porte une casserole d'eau salée à ébullition et rince les lentilles corail.",
+          "Verse les pâtes et les lentilles ensemble dans l'eau bouillante et cuis 10 minutes.",
+          "Égoutte, remets dans la casserole, puis ajoute le coulis de tomate, l'huile d'olive, les herbes et le poivre.",
+          "Mélange 1 minute à feu doux, sers et émiette la feta par-dessus."
         ]
       }
     },
@@ -222,26 +219,25 @@
       "sport": null,
       "repas": {
         "heure": "19:30",
-        "nom": "Wraps haricots rouges, crudités et fromage frais",
-        "tempsPreparation": 8,
-        "tempsCuisson": 2,
-        "calories": 540,
-        "proteines": 25,
-        "astuce": "Prêt en 10 minutes presque sans cuisson. Le reste de salade, tomates cerises et fromage frais sert exactement demain soir.",
+        "nom": "Wraps au thon, fromage frais et crudités",
+        "tempsPreparation": 10,
+        "tempsCuisson": 0,
+        "calories": 530,
+        "proteines": 34,
         "ingredients": [
           { "nom": "Tortillas de blé", "quantite": "2 pièces", "articleId": "tortillas-ble" },
-          { "nom": "Haricots rouges cuits (égouttés)", "quantite": "150 g", "articleId": "haricots-rouges" },
+          { "nom": "Thon au naturel (égoutté)", "quantite": "140 g (1 boîte)", "articleId": "thon-naturel" },
+          { "nom": "Fromage frais nature", "quantite": "75 g", "articleId": "fromage-frais" },
           { "nom": "Maïs doux (égoutté)", "quantite": "70 g", "articleId": "mais-doux" },
-          { "nom": "Fromage frais nature", "quantite": "80 g", "articleId": "fromage-frais" },
           { "nom": "Salade verte", "quantite": "50 g", "articleId": "salade-sachet" },
-          { "nom": "Tomates cerises", "quantite": "125 g (1/2 barquette)", "articleId": "tomates-cerises" },
-          { "nom": "Curry doux, sel, poivre", "quantite": "1 pincée", "articleId": "curry-doux" }
+          { "nom": "Tomates cerises", "quantite": "125 g", "articleId": "tomates-cerises" },
+          { "nom": "Sel et poivre", "quantite": "Au goût", "articleId": "sel-poivre" }
         ],
         "etapes": [
-          "Rince et égoutte les haricots rouges et le maïs, puis réchauffe-les 2 minutes au micro-ondes (ou à la poêle) avec une pincée de curry, sel et poivre.",
-          "Coupe les tomates cerises en deux.",
-          "Tartine les deux tortillas de fromage frais, répartis la salade, les tomates et le mélange haricots rouges-maïs.",
-          "Roule bien serré en rabattant le bas et mange aussitôt."
+          "Égoutte le thon et le maïs, puis coupe les tomates cerises en deux.",
+          "Tartine les deux tortillas de fromage frais.",
+          "Répartis la salade, les tomates, le maïs et le thon émietté, sale et poivre.",
+          "Roule bien serré en rabattant le bas."
         ]
       }
     },
@@ -259,7 +255,7 @@
         {
           "debut": "13:30",
           "fin": "15:30",
-          "titre": "Découverte des métiers de l'éducation et de la formation (bilan)",
+          "titre": "Découverte des métiers de l'éducation (bilan)",
           "enseignant": "D. Brégent et S. Lecerf"
         }
       ],
@@ -267,26 +263,25 @@
       "sport": null,
       "repas": {
         "heure": "19:30",
-        "nom": "Omelette aux 3 œufs, salade et pain complet",
+        "nom": "Omelette 3 œufs, salade et pain complet",
         "tempsPreparation": 4,
         "tempsCuisson": 6,
         "calories": 520,
         "proteines": 29,
-        "astuce": "Léger et prêt en 10 minutes après la journée d'évaluation. Termine la salade et les tomates cerises ouvertes hier.",
         "ingredients": [
           { "nom": "Œufs", "quantite": "3 pièces", "articleId": "oeufs-6" },
-          { "nom": "Pain complet", "quantite": "2 tranches (~70 g)", "articleId": "pain-complet" },
-          { "nom": "Fromage frais nature", "quantite": "40 g", "articleId": "fromage-frais" },
-          { "nom": "Salade verte", "quantite": "75 g (reste du sachet)", "articleId": "salade-sachet" },
+          { "nom": "Pain complet", "quantite": "2 tranches", "articleId": "pain-complet" },
+          { "nom": "Fromage frais nature", "quantite": "50 g", "articleId": "fromage-frais" },
+          { "nom": "Salade verte", "quantite": "75 g (reste)", "articleId": "salade-sachet" },
           { "nom": "Tomates cerises", "quantite": "125 g (reste)", "articleId": "tomates-cerises" },
           { "nom": "Huile d'olive et vinaigre balsamique", "quantite": "1 c. à café de chaque", "articleId": "vinaigre-balsamique" },
           { "nom": "Herbes de Provence, sel, poivre", "quantite": "Au goût", "articleId": "sel-poivre" }
         ],
         "etapes": [
-          "Bats les 3 œufs dans un bol avec sel, poivre et herbes de Provence.",
-          "Verse dans une poêle chaude légèrement huilée à feu moyen et laisse prendre 4 à 5 minutes.",
-          "Pendant que l'omelette cuit, coupe les tomates cerises en deux et mélange-les à la salade avec un filet d'huile d'olive et de vinaigre balsamique.",
-          "Sers l'omelette avec la salade et les deux tranches de pain complet tartinées de fromage frais."
+          "Bats les 3 œufs avec sel, poivre et herbes de Provence.",
+          "Verse dans une poêle chaude légèrement huilée à feu moyen et laisse prendre 5 minutes.",
+          "Pendant que l'omelette cuit, coupe les tomates cerises et assaisonne la salade avec huile d'olive et balsamique.",
+          "Sers l'omelette avec la salade et le pain complet tartiné de fromage frais."
         ]
       }
     },
@@ -319,18 +314,16 @@
         "debut": "18:45",
         "dureeEstimee": 30,
         "caloriesEstimees": 150,
-        "titre": "Reprise — Haut du corps et abdos",
+        "titre": "Haut du corps et abdos",
         "groupes": ["Pectoraux", "Dos", "Bras", "Abdos"],
-        "effort": "Reste à 1–2 répétitions de l'échec sur chaque série : technique propre d'abord.",
-        "note": "Première séance de reprise : quatre exercices différents (poussée, dos, bras, gainage), aucun doublon.",
         "echauffement": [
-          { "id": "echauffement-epaules", "duree": 180, "repos": 20 }
+          { "id": "echauffement-epaules", "duree": 120, "repos": 15 }
         ],
         "exercices": [
-          { "id": "pompes", "series": 3, "reps": 10, "fourchette": "8 à 12 rép.", "repos": 75 },
-          { "id": "bird-dog", "series": 3, "reps": 8, "fourchette": "8 à 10 / côté", "repos": 45 },
-          { "id": "curls-biceps", "series": 2, "reps": 12, "fourchette": "10 à 12 rép.", "repos": 50, "charge": "Sac chargé ou 2 bouteilles" },
-          { "id": "gainage", "series": 3, "duree": 30, "fourchette": "25 à 35 s", "repos": 45 }
+          { "id": "pompes", "series": 4, "reps": 10, "fourchette": "8 à 10 rép.", "repos": 75 },
+          { "id": "bird-dog", "series": 3, "reps": 8, "fourchette": "8 / côté", "repos": 45 },
+          { "id": "curls-biceps", "series": 2, "reps": 12, "fourchette": "12 rép.", "repos": 50, "charge": "Sac chargé ou 2 bouteilles" },
+          { "id": "gainage", "series": 3, "duree": 30, "fourchette": "30 s", "repos": 45 }
         ],
         "retourAuCalme": [
           { "id": "retour-calme", "duree": 120, "repos": 0 }
@@ -338,26 +331,25 @@
       },
       "repas": {
         "heure": "19:45",
-        "nom": "Semoule aux pois chiches, légumes poêlés et feta",
+        "nom": "Poêlée pois chiches, légumes, semoule et feta",
         "tempsPreparation": 4,
         "tempsCuisson": 10,
         "calories": 610,
         "proteines": 30,
-        "astuce": "Termine le reste de feta avant le départ de demain. Peu de vaisselle : un bol pour la semoule et une poêle.",
         "ingredients": [
-          { "nom": "Semoule de blé moyenne", "quantite": "60 g", "articleId": "semoule-moyenne" },
+          { "nom": "Semoule moyenne", "quantite": "60 g", "articleId": "semoule-moyenne" },
           { "nom": "Pois chiches cuits (égouttés)", "quantite": "160 g", "articleId": "pois-chiches" },
           { "nom": "Poêlée de légumes surgelés", "quantite": "200 g", "articleId": "poelee-legumes" },
           { "nom": "Feta", "quantite": "80 g (reste)", "articleId": "feta-150" },
-          { "nom": "Coulis de tomate nature", "quantite": "100 g (1/2 brique)", "articleId": "coulis-tomate" },
+          { "nom": "Coulis de tomate nature", "quantite": "100 g", "articleId": "coulis-tomate" },
           { "nom": "Huile d'olive", "quantite": "1 c. à café", "articleId": "huile-olive" },
           { "nom": "Curry doux, sel, poivre", "quantite": "Au goût", "articleId": "curry-doux" }
         ],
         "etapes": [
-          "Rince et égoutte les pois chiches. Fais chauffer 100 ml d'eau (bouilloire ou micro-ondes) pour la semoule.",
-          "Dans une poêle avec l'huile d'olive, fais revenir les légumes surgelés et les pois chiches 8 minutes à feu moyen-vif avec le curry, le coulis de tomate, le sel et le poivre.",
-          "Pendant que la poêle chauffe, verse la semoule dans un bol avec l'eau bouillante salée, couvre d'une assiette et laisse gonfler 5 minutes, puis égrène à la fourchette.",
-          "Verse la poêlée chaude sur la semoule et émiette la feta par-dessus."
+          "Rince les pois chiches et fais chauffer 100 ml d'eau (bouilloire ou micro-ondes).",
+          "Fais revenir légumes surgelés et pois chiches 8 minutes à la poêle avec l'huile, le curry, le coulis, sel et poivre.",
+          "Pendant que la poêle chauffe, verse la semoule dans un bol avec l'eau chaude salée, couvre 5 minutes puis égrène.",
+          "Sers la poêlée sur la semoule avec la feta émiettée."
         ]
       }
     },
@@ -365,7 +357,7 @@
       "date": "2027-01-08",
       "lieu": "Arradon",
       "typeJour": "retour-parents",
-      "noteJour": "Retour à Pordic après les cours — rien à prévoir ce soir.",
+      "noteJour": "Retour à Pordic après les cours.",
       "cours": [
         {
           "debut": "08:30",
@@ -395,7 +387,7 @@
       "date": "2027-01-09",
       "lieu": "Pordic",
       "typeJour": "chez-parents",
-      "noteJour": "Week-end à Pordic — rien à prévoir.",
+      "noteJour": "Week-end à Pordic",
       "cours": [],
       "courses": null,
       "sport": null,
@@ -405,7 +397,7 @@
       "date": "2027-01-10",
       "lieu": "Pordic",
       "typeJour": "chez-parents",
-      "noteJour": "Week-end à Pordic — rien à prévoir.",
+      "noteJour": "Week-end à Pordic",
       "cours": [],
       "courses": null,
       "sport": null,

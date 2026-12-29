@@ -6,43 +6,21 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>Nouvelle Année, Nouveau Valentin</title>
+    <title>Sport &amp; repas</title>
     <meta
       name="description"
-      content="Carnet quotidien de Valentin : cours, séances haut du corps, dîners végétariens rapides et courses."
+      content="Planning quotidien : cours, séances haut du corps, dîners rapides et courses."
     />
-    <meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#171715" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F6F3EC" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Nouveau Valentin" />
+    <meta name="apple-mobile-web-app-title" content="Sport &amp; repas" />
 
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
     <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('valentin.theme');
-          if (saved === 'dark' || saved === 'light') {
-            document.documentElement.dataset.theme = saved;
-          } else {
-            document.documentElement.dataset.theme = 'light';
-          }
-        } catch (e) {
-          document.documentElement.dataset.theme = 'light';
-        }
-      })();
-    </script>
-
+    <link rel="stylesheet" href="./css/fonts.css" />
     <link rel="stylesheet" href="./css/tokens.css" />
     <link rel="stylesheet" href="./css/base.css" />
     <link rel="stylesheet" href="./css/layout.css" />
@@ -52,30 +30,7 @@
   <body>
     <a class="skip-link" href="#main-content">Aller au contenu</a>
 
-    <header class="app-header">
-      <div class="header-inner">
-        <button type="button" class="brand" data-nav="day" aria-label="Nouvelle Année, Nouveau Valentin — retour à l'accueil">
-          Nouveau Valentin
-        </button>
-
-        <nav id="desktop-nav" class="desktop-nav" aria-label="Navigation principale"></nav>
-
-        <button
-          type="button"
-          id="btn-theme"
-          class="theme-btn"
-          aria-label="Basculer entre mode clair et mode sombre"
-        >
-          <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-          </svg>
-          <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-        </button>
-      </div>
-    </header>
+    <nav id="desktop-nav" class="desktop-nav" aria-label="Navigation principale"></nav>
 
     <div id="status-bar" class="status-bar" hidden aria-live="polite"></div>
 
@@ -84,7 +39,7 @@
         <div class="loading-state" aria-busy="true" aria-label="Chargement">
           <div class="skeleton-line skeleton-sm"></div>
           <div class="skeleton-line skeleton-lg"></div>
-          <div class="skeleton-line skeleton-md"></div>
+          <div class="skeleton-card"></div>
         </div>
       </div>
     </main>

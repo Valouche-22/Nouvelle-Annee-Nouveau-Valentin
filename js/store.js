@@ -1,7 +1,6 @@
 import { getWeekDates } from './date.js';
 
 const KEYS = {
-  theme: 'valentin.theme',
   sound: 'valentin.workoutSound',
   history: 'valentin.workoutHistory',
   pausedWorkout: 'valentin.pausedWorkout',
@@ -16,9 +15,7 @@ function readRaw(key) {
     if (typeof localStorage !== 'undefined') {
       return localStorage.getItem(key);
     }
-  } catch {
-    // Fallback to memory store
-  }
+  } catch {}
   return memoryFallback.has(key) ? memoryFallback.get(key) : null;
 }
 
@@ -28,9 +25,7 @@ function writeRaw(key, value) {
       localStorage.setItem(key, value);
       return;
     }
-  } catch {
-    // Fallback to memory store
-  }
+  } catch {}
   memoryFallback.set(key, value);
 }
 
@@ -40,9 +35,7 @@ function removeRaw(key) {
       localStorage.removeItem(key);
       return;
     }
-  } catch {
-    // Fallback to memory store
-  }
+  } catch {}
   memoryFallback.delete(key);
 }
 
@@ -53,17 +46,6 @@ function readJson(key, fallback) {
     return JSON.parse(raw);
   } catch {
     return fallback;
-  }
-}
-
-export function getSavedTheme() {
-  const val = readRaw(KEYS.theme);
-  return val === 'light' || val === 'dark' ? val : null;
-}
-
-export function saveTheme(theme) {
-  if (theme === 'light' || theme === 'dark') {
-    writeRaw(KEYS.theme, theme);
   }
 }
 
@@ -112,7 +94,7 @@ export function saveWorkoutSession(entry) {
   const record = {
     id: `${entry.date}-${Date.now()}`,
     date: entry.date,
-    titre: entry.titre || 'Séance de sport',
+    titre: entry.titre || 'Séance du jour',
     groupes: Array.isArray(entry.groupes) ? entry.groupes : [],
     dureeSecondes: Math.max(0, Math.round(Number(entry.dureeSecondes) || 0)),
     exercicesFaits: Number(entry.exercicesFaits) || 0,

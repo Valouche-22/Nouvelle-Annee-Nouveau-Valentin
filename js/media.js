@@ -1,85 +1,135 @@
 import { escapeHtml, ICONS } from './ui.js';
 
+let activeObserver = null;
+
 /**
- * Renders real exercise demonstration media (local optimized H.264 MP4 or
- * click-to-load official privacy-enhanced YouTube embed, or fallback photo).
- * Never autoplays; always uses preload="none" and crisp 16:9 poster.
+ * Renders a tight portrait (3:4) autoplaying, muted, looping MP4 demonstration.
+ * Zero heavy player controls, zero credits in UI, crisp instant t=0 poster.
  */
-export function renderExerciseMedia(exercise, { loop = false, showSource = false } = {}) {
-  if (!exercise) return '';
+export function renderPortraitVideo(
+  exercise,
+  { badge = '', badgeVariant = '', interactive = true, eager = false } = {}
+) {
+  if (!exercise || !exercise.video) return '';
   const nom = exercise.nom || 'Exercice';
   const posterAttr = exercise.poster ? ` poster="${escapeHtml(exercise.poster)}"` : '';
-  const caption =
-    showSource && exercise.videoSource
-      ? `<p class="video-caption">Source : ${escapeHtml(exercise.videoSource)}</p>`
-      : '';
+  const objPos = exercise.objectPosition
+    ? ` style="object-position:${escapeHtml(exercise.objectPosition)}"`
+    : '';
+  const badgeHtml = badge
+    ? `<span class="video-phase-badge ${badgeVariant === 'yellow' ? 'video-phase-badge--yellow' : ''}">${escapeHtml(badge)}</span>`
+    : '';
+  const interactAttrs = interactive
+    ? ` data-toggle-video role="button" tabindex="0" aria-label="Mettre en pause ou lire : ${escapeHtml(nom)}"`
+    : '';
 
-  if (exercise.video) {
-    return `
-      <div class="video-box">
-        <video
-          src="${escapeHtml(exercise.video)}"${posterAttr}
-          controls
-          playsinline
-          preload="none"
-          muted
-          ${loop ? 'loop' : ''}
-          aria-label="Vidéo de démonstration : ${escapeHtml(nom)}"
-        ></video>
-      </div>
-      ${caption}
-    `;
-  }
-
-  if (exercise.youtubeId) {
-    const posterImg = exercise.poster
-      ? `<img src="${escapeHtml(exercise.poster)}" alt="Aperçu vidéo : ${escapeHtml(nom)}" loading="lazy" />`
-      : '';
-    return `
-      <div class="video-box" data-yt-container>
-        <button
-          type="button"
-          class="yt-poster-btn"
-          data-load-youtube="${escapeHtml(exercise.youtubeId)}"
-          data-yt-title="${escapeHtml(nom)}"
-          aria-label="Charger la vidéo YouTube de démonstration : ${escapeHtml(nom)}"
-        >
-          ${posterImg}
-          <span class="yt-poster-overlay">
-            <span class="yt-play-circle" aria-hidden="true">${ICONS.play}</span>
-            <span class="yt-poster-label">Lire la démonstration (YouTube)</span>
-          </span>
-        </button>
-      </div>
-      ${caption}
-    `;
-  }
-
-  if (exercise.poster) {
-    return `
-      <div class="video-box">
-        <img src="${escapeHtml(exercise.poster)}" alt="Démonstration : ${escapeHtml(nom)}" loading="lazy" />
-      </div>
-      ${caption}
-    `;
-  }
-
-  return '';
+  return `
+    <div class="portrait-video-wrap"${interactAttrs}>
+      ${badgeHtml}
+      <video
+        src="${escapeHtml(exercise.video)}"${posterAttr}${objPos}
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="${eager ? 'auto' : 'metadata'}"
+        data-managed-video
+        aria-label="Démonstration : ${escapeHtml(nom)}"
+      ></video>
+      ${
+        interactive
+          ? `<span class="video-pause-indicator" aria-hidden="true">${ICONS.play}</span>`
+          : ''
+      }
+    </div>
+  `;
 }
 
-export function mountYouTubeEmbed(buttonEl) {
-  const container = buttonEl?.closest('[data-yt-container]');
-  const ytId = buttonEl?.dataset?.loadYoutube;
-  const title = buttonEl?.dataset?.ytTitle || 'Démonstration';
-  if (!container || !ytId) return;
+export function playVideoSafely(videoEl) {
+  if (!videoEl) return;
+  videoEl.muted = true;
+  videoEl.defaultMuted = true;
+  videoEl.playsInline = true;
+  const wrap = videoEl.closest('.portrait-video-wrap');
+  const p = videoEl.play();
+  if (p && typeof p.then === 'function') {
+    p.then(() => {
+      if (wrap) wrap.classList.remove('is-paused');
+    }).catch(() => {
+      if (wrap) wrap.classList.add('is-paused');
+    });
+  } else if (wrap) {
+    wrap.classList.remove('is-paused');
+  }
+}
 
-  container.innerHTML = `
-    <iframe
-      src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?rel=0&modestbranding=1&autoplay=1"
-      title="Vidéo de démonstration : ${escapeHtml(title)}"
-      allow="autoplay; encrypted-media; picture-in-picture"
-      allowfullscreen
-      loading="eager"
-    ></iframe>
-  `;
+export function pauseVideoSafely(videoEl) {
+  if (!videoEl) return;
+  try {
+    videoEl.pause();
+  } catch {}
+  const wrap = videoEl.closest('.portrait-video-wrap');
+  if (wrap) wrap.classList.add('is-paused');
+}
+
+export function toggleManagedVideo(wrapEl) {
+  const video = wrapEl?.querySelector('video');
+  if (!video) return;
+  if (video.paused) {
+    video.dataset.userPaused = '';
+    playVideoSafely(video);
+  } else {
+    video.dataset.userPaused = '1';
+    pauseVideoSafely(video);
+  }
+}
+
+export function pauseAllVideos(container = document) {
+  const videos = container.querySelectorAll('video[data-managed-video]');
+  videos.forEach((v) => {
+    try {
+      v.pause();
+    } catch {}
+  });
+}
+
+/**
+ * Starts every visible portrait video automatically in muted loop and pauses
+ * offscreen videos to preserve battery and decoding smoothness on mobile.
+ */
+export function observeAutoplayVideos(rootEl = document) {
+  if (activeObserver) {
+    activeObserver.disconnect();
+    activeObserver = null;
+  }
+
+  const videos = [...rootEl.querySelectorAll('video[data-managed-video]')];
+  if (videos.length === 0) return;
+
+  if (typeof IntersectionObserver !== 'function') {
+    videos.forEach((v) => playVideoSafely(v));
+    return;
+  }
+
+  activeObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const video = entry.target;
+        if (entry.isIntersecting) {
+          if (video.dataset.userPaused !== '1') {
+            playVideoSafely(video);
+          }
+        } else {
+          try {
+            video.pause();
+          } catch {}
+        }
+      }
+    },
+    { threshold: 0.2 }
+  );
+
+  for (const v of videos) {
+    activeObserver.observe(v);
+  }
 }

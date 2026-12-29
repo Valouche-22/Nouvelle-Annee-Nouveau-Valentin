@@ -1,8 +1,11 @@
 import { computeGroceryTotals } from './data.js';
-import { formatDayTitle, formatPrice, formatTimeDisplay } from './date.js';
+import { formatHourFr, formatPrice } from './date.js';
 import { escapeHtml } from './ui.js';
 
-export function renderGroceriesSection(day, checkedMap, { showDayContext = false } = {}) {
+/**
+ * Contextual grocery checklist — rendered ONLY on days that have courses.
+ */
+export function renderGroceriesSection(day, checkedMap) {
   const courses = day?.courses;
   if (!courses || !Array.isArray(courses.articles) || courses.articles.length === 0) {
     return '';
@@ -11,21 +14,18 @@ export function renderGroceriesSection(day, checkedMap, { showDayContext = false
   const stats = computeGroceryTotals(courses, checkedMap);
   const slotLabel =
     courses.debut && courses.fin
-      ? `${formatTimeDisplay(courses.debut)} – ${formatTimeDisplay(courses.fin)}`
+      ? `${formatHourFr(courses.debut)} – ${formatHourFr(courses.fin)}`
       : courses.debut
-        ? formatTimeDisplay(courses.debut)
+        ? formatHourFr(courses.debut)
         : '';
-  const metaText = showDayContext
-    ? [formatDayTitle(day.date), slotLabel].filter(Boolean).join(' · ')
-    : slotLabel;
 
   const groups = [];
   const groupIndex = new Map();
   courses.articles.forEach((article, idx) => {
-    const rayon = article.rayon || (article.basique ? 'Basiques — première semaine' : 'Produits');
+    const rayon = article.rayon || (article.basique ? 'Basiques' : 'Produits');
     if (!groupIndex.has(rayon)) {
       groupIndex.set(rayon, groups.length);
-      groups.push({ rayon, isBasic: Boolean(article.basique), items: [] });
+      groups.push({ rayon, items: [] });
     }
     groups[groupIndex.get(rayon)].items.push({
       ...article,
@@ -35,7 +35,7 @@ export function renderGroceriesSection(day, checkedMap, { showDayContext = false
 
   const listHtml = groups
     .map((group) => {
-      const heading = `<div class="row-group-label ${group.isBasic ? 'row-group-label--basic' : ''}">${escapeHtml(group.rayon)}</div>`;
+      const heading = `<div class="rayon-label">${escapeHtml(group.rayon)}</div>`;
       const rows = group.items
         .map((item) => {
           const isChecked = Boolean(checkedMap[item.key]);
@@ -61,38 +61,38 @@ export function renderGroceriesSection(day, checkedMap, { showDayContext = false
     .join('');
 
   return `
-    <section id="section-courses" class="section-block" aria-labelledby="heading-courses">
-      <h2 id="heading-courses" class="section-label">Courses</h2>
-      <div class="card">
-        <div class="card-head">
-          <h3 class="card-title">${escapeHtml(courses.magasin || 'Super U Arradon')}</h3>
-          ${metaText ? `<span class="card-meta tabular">${escapeHtml(metaText)}</span>` : ''}
+    <section id="section-courses" class="groceries-card" aria-labelledby="heading-courses">
+      <div class="groceries-banner">
+        <div class="groceries-banner-top">
+          <h2 id="heading-courses" class="groceries-store">${escapeHtml(courses.magasin || 'Super U Arradon')}</h2>
+          ${slotLabel ? `<span class="pill pill--yellow tabular">${escapeHtml(slotLabel)}</span>` : ''}
         </div>
-        ${courses.note ? `<p class="card-desc">${escapeHtml(courses.note)}</p>` : ''}
 
-        <div class="grocery-totals">
+        <div class="groceries-numbers">
           <div>
-            <div class="grocery-total-lbl">Dans le panier</div>
-            <div class="grocery-total-val tabular" data-grocery-cart>${escapeHtml(formatPrice(stats.panierEstime))}</div>
+            <div class="groceries-num-lbl">Total estimé</div>
+            <div class="groceries-num-val groceries-num-val--yellow tabular" data-grocery-total>${escapeHtml(formatPrice(stats.totalEstime))}</div>
           </div>
           <div>
-            <div class="grocery-total-lbl">Total estimé</div>
-            <div class="grocery-total-val tabular" data-grocery-total>${escapeHtml(formatPrice(stats.totalEstime))}</div>
+            <div class="groceries-num-lbl">Dans le panier</div>
+            <div class="groceries-num-val groceries-num-val--vivid tabular" data-grocery-cart>${escapeHtml(formatPrice(stats.panierEstime))}</div>
           </div>
           <div>
-            <div class="grocery-total-lbl">Articles cochés</div>
-            <div class="grocery-total-val tabular" data-grocery-count>${stats.articlesCoches} / ${stats.totalArticles}</div>
+            <div class="groceries-num-lbl">Cochés</div>
+            <div class="groceries-num-val tabular" data-grocery-count>${stats.articlesCoches} / ${stats.totalArticles}</div>
           </div>
         </div>
 
-        <div class="progress-track" aria-hidden="true">
-          <div class="progress-fill" data-grocery-progress style="width: ${stats.progressPct}%"></div>
+        <div class="groceries-progress-track" aria-hidden="true">
+          <div class="groceries-progress-fill" data-grocery-progress style="width: ${stats.progressPct}%"></div>
         </div>
+      </div>
 
-        <div>${listHtml}</div>
+      <div class="groceries-body">
+        ${listHtml}
 
-        <div class="grocery-footer">
-          <span class="tabular">Budget cible : 40 à ${escapeHtml(String(stats.budgetMax))} € · 1 grand sac</span>
+        <div class="groceries-footer">
+          <span class="tabular">40 à ${escapeHtml(String(stats.budgetMax))} € max · 1 grand sac</span>
           <button
             type="button"
             class="btn--ghost"

@@ -18,10 +18,11 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  overflow-x: hidden;
 }
 
 body.no-scroll {
@@ -32,7 +33,11 @@ body.no-scroll {
 h1,
 h2,
 h3,
-h4,
+h4 {
+  margin: 0;
+  font-family: var(--font-display);
+}
+
 p,
 ul,
 ol {
@@ -65,18 +70,23 @@ button:disabled {
 }
 
 a {
-  color: var(--accent-text);
+  color: var(--green);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2.5px solid var(--coral);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
 .tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.display-num {
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
@@ -97,11 +107,12 @@ a {
   left: -9999px;
   top: 8px;
   padding: 10px 14px;
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--green);
+  color: #ffffff;
   border-radius: var(--radius-sm);
   z-index: 200;
   text-decoration: none;
+  font-weight: 600;
 }
 
 .skip-link:focus {
