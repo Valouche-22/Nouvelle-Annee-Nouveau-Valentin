@@ -1,4 +1,4 @@
-/* Full-Screen Guided Workout Player */
+/* Full-Screen Focus Workout Player (zero main nav, prominent video, thumb controls) */
 .workout-overlay {
   position: fixed;
   inset: 0;
@@ -17,7 +17,7 @@
 
 .workout-progress-bar {
   width: 100%;
-  height: 4px;
+  height: 3px;
   background: var(--surface-subtle);
   flex-shrink: 0;
 }
@@ -25,7 +25,7 @@
 .workout-progress-fill {
   height: 100%;
   background: var(--accent);
-  transition: width 280ms var(--ease-out);
+  transition: width 240ms var(--ease-out);
 }
 
 .workout-topbar {
@@ -33,7 +33,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -46,114 +46,100 @@
   text-align: center;
 }
 
+.workout-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .workout-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  max-width: 580px;
+  max-width: 620px;
   width: 100%;
   margin: 0 auto;
-  padding: 20px 18px 16px;
+  padding: 18px 20px 18px;
   display: flex;
   flex-direction: column;
+  gap: 14px;
+}
+
+.workout-head-row {
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
-.workout-heading {
-  text-align: center;
-}
-
-.workout-phase-pill {
-  display: inline-block;
+.workout-phase {
   font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  margin-bottom: 8px;
-  background: var(--surface-subtle);
-  color: var(--ink-secondary);
-}
-
-.workout-phase-pill--warmup {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.workout-phase-pill--cooldown {
-  background: var(--secondary-soft);
-  color: var(--secondary);
+  color: var(--ink-muted);
+  margin-bottom: 3px;
 }
 
 .workout-ex-name {
-  font-size: clamp(1.375rem, 5.2vw, 1.75rem);
+  font-size: clamp(1.3125rem, 4.8vw, 1.625rem);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
 
-.workout-stage {
+.workout-target-strip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 14px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 190px;
+  border-radius: var(--radius-md);
 }
 
-.workout-stage img {
-  max-width: 100%;
-  max-height: 200px;
-  object-fit: contain;
-  border-radius: var(--radius-sm);
-}
-
-.workout-consigne {
-  font-size: 0.9375rem;
-  line-height: 1.55;
-  color: var(--ink-secondary);
-  text-align: center;
-  max-width: 48ch;
-  margin: 0 auto;
-}
-
-.workout-counter-box {
-  text-align: center;
-  padding: 2px 0;
-}
-
-.workout-target-value {
-  font-size: clamp(2.5rem, 11vw, 3.5rem);
+.workout-target-main {
+  font-size: clamp(1.625rem, 7vw, 2.25rem);
   font-weight: 700;
-  letter-spacing: -0.03em;
   line-height: 1;
+  letter-spacing: -0.025em;
   color: var(--ink);
 }
 
-.workout-target-value.is-finished {
-  color: var(--secondary);
+.workout-target-main.is-finished {
+  color: var(--accent-text);
 }
 
-.workout-target-label {
-  margin-top: 6px;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--ink-muted);
+.workout-target-sub {
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
 }
 
-.workout-timer-controls {
+.workout-timer-actions {
   display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
-/* Rest Screen */
+.workout-cues-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.workout-cues-card .cue-list {
+  margin-top: 0;
+  gap: 6px;
+}
+
+.workout-cues-card .cue-item {
+  font-size: 0.875rem;
+}
+
+/* Rest View */
 .rest-screen {
   flex: 1;
   display: flex;
@@ -162,165 +148,131 @@
   justify-content: center;
   text-align: center;
   gap: 14px;
-  padding: 16px 0;
+  padding: 20px 0;
 }
 
 .rest-label {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent-text);
 }
 
 .rest-timer {
-  font-size: clamp(3.5rem, 14vw, 4.75rem);
+  font-size: clamp(3.5rem, 15vw, 4.75rem);
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
   color: var(--ink);
 }
 
-.rest-next-box {
-  margin-top: 10px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-  width: 100%;
-  max-width: 380px;
+.rest-controls {
+  display: flex;
+  gap: 10px;
 }
 
-.rest-next-label {
+.rest-next-card {
+  width: 100%;
+  max-width: 400px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+
+.rest-next-kicker {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--ink-muted);
   margin-bottom: 4px;
 }
 
 .rest-next-title {
-  font-size: 1.0625rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 600;
   color: var(--ink);
 }
 
 .rest-next-spec {
   font-size: 0.875rem;
   color: var(--ink-secondary);
-  margin-top: 3px;
-}
-
-.rest-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-/* Workout Footer Controls */
-.workout-footer {
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
-  flex-shrink: 0;
-}
-
-.workout-footer-inner {
-  max-width: 580px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.workout-nav-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  margin-top: 2px;
 }
 
 /* Completion Screen */
 .done-screen {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 20px;
-  padding: 12px 0;
-}
-
-.done-header {
-  text-align: center;
-}
-
-.done-check {
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 12px;
-  border-radius: 50%;
-  background: var(--secondary-soft);
-  color: var(--secondary);
-  display: grid;
-  place-items: center;
+  gap: 18px;
+  padding: 8px 0;
 }
 
 .done-title {
-  font-size: 1.75rem;
+  font-size: 1.625rem;
   font-weight: 700;
-  line-height: 1.2;
   letter-spacing: -0.02em;
-}
-
-.done-subtitle {
-  margin-top: 4px;
-  font-size: 0.9375rem;
-  color: var(--ink-secondary);
+  color: var(--ink);
 }
 
 .done-metrics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+}
+
+.done-metric {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
   text-align: center;
 }
 
 .done-metric-val {
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
   font-weight: 700;
   color: var(--ink);
 }
 
 .done-metric-lbl {
   font-size: 0.75rem;
-  font-weight: 500;
   color: var(--ink-muted);
   margin-top: 2px;
 }
 
-.done-ex-list {
-  border-top: 1px solid var(--border);
-}
-
-.done-ex-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
+/* Swap picker inside workout overlay */
+.swap-panel {
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+}
+
+.swap-panel-inner {
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.swap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
   font-size: 0.875rem;
-}
-
-.done-ex-status {
   font-weight: 600;
-  color: var(--ink-secondary);
-  white-space: nowrap;
 }
 
-/* Pause / Abandon bar inside workout overlay */
+.swap-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Exit confirmation inline bar */
 .workout-confirm {
   padding: 12px 16px;
   background: var(--surface-subtle);
@@ -344,9 +296,31 @@
   color: var(--danger);
   font-weight: 600;
   padding: 6px 10px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
 }
 
 .btn--danger-text:hover {
   background: var(--danger-soft);
+}
+
+/* Footer Thumb Controls */
+.workout-footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+  flex-shrink: 0;
+}
+
+.workout-footer-inner {
+  max-width: 620px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workout-nav-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }

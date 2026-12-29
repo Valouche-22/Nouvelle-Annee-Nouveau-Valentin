@@ -1,6 +1,7 @@
-const CACHE_NAME = 'sport-repas-v2';
-const DATA_CACHE = 'sport-repas-data-v2';
-const FONT_CACHE = 'sport-repas-fonts-v2';
+const CACHE_NAME = 'nouveau-valentin-shell-v3';
+const DATA_CACHE = 'nouveau-valentin-data-v3';
+const MEDIA_CACHE = 'nouveau-valentin-media-v3';
+const FONT_CACHE = 'nouveau-valentin-fonts-v3';
 
 const APP_SHELL = [
   './',
@@ -11,14 +12,13 @@ const APP_SHELL = [
   './css/layout.css',
   './css/components.css',
   './css/workout.css',
-  './css/animations.css',
   './js/app.js',
   './js/data.js',
   './js/date.js',
-  './js/exercises-svg.js',
   './js/groceries.js',
   './js/history.js',
   './js/meal.js',
+  './js/media.js',
   './js/recap.js',
   './js/store.js',
   './js/timeline.js',
@@ -38,7 +38,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  const keep = new Set([CACHE_NAME, DATA_CACHE, FONT_CACHE]);
+  const keep = new Set([CACHE_NAME, DATA_CACHE, MEDIA_CACHE, FONT_CACHE]);
   event.waitUntil(
     caches
       .keys()
@@ -85,12 +85,22 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Always prefer fresh network data for daily planning & exercise library, with offline cache fallback
+  // Always prefer fresh network data for daily planning & exercise library
   if (
     url.origin === self.location.origin &&
     (url.pathname.endsWith('/data/planning.json') || url.pathname.endsWith('/data/exercises.json'))
   ) {
     event.respondWith(networkFirst(request, DATA_CACHE));
+    return;
+  }
+
+  // On-demand cache for posters & videos (avoid caching partial 206 range responses)
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.includes('/assets/videos/') || url.pathname.includes('/assets/images/'))
+  ) {
+    if (request.headers.has('range')) return;
+    event.respondWith(staleWhileRevalidate(request, MEDIA_CACHE));
     return;
   }
 

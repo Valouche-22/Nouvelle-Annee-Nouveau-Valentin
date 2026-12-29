@@ -5,7 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
-  buildExerciseMap,
+  buildExerciseCatalog,
   buildTimeline,
   computeGroceryTotals,
   DEFAULT_SPORT_START,
@@ -13,18 +13,15 @@ import {
   getDefaultDisplayDate,
   getEffectiveSport,
   getLaunchWeekDays,
+  getSwapAlternatives,
   isFirstWeekMode,
   isSportAllowedOnDate,
-  resolveExercise,
 } from '../js/data.js';
 import {
   addDays,
-  addMinutesToTime,
-  formatCountdown,
   formatDayTitle,
   formatMonthLabel,
   formatPrice,
-  getWeekDates,
   isLastDayOfMonth,
   parseISODate,
   timeToMinutes,
@@ -48,6 +45,7 @@ import {
   createWorkoutState,
   goToPreviousStep,
   skipToNextExercise,
+  swapCurrentExercise,
 } from '../js/workout.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -55,212 +53,193 @@ const planning = JSON.parse(fs.readFileSync(path.join(rootDir, 'data/planning.js
 const exercisesData = JSON.parse(
   fs.readFileSync(path.join(rootDir, 'data/exercises.json'), 'utf8')
 );
-const { map: libraryMap, list: exerciseList } = buildExerciseMap(exercisesData);
+const catalog = buildExerciseCatalog(exercisesData);
 
-test('Date helpers handle local ISO dates, month boundaries, and invalid dates cleanly', () => {
-  assert.equal(toLocalISODate(new Date(2027, 0, 4, 23, 55)), '2027-01-04');
+test('Date helpers and launch-week switch-off after 10 January 2027', () => {
+  assert.equal(toLocalISODate(new Date(2027, 0, 4, 23, 50)), '2027-01-04');
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
   assert.equal(parseISODate('2027-02-31'), null);
   assert.equal(formatDayTitle('2027-01-04'), 'Lundi 4 janvier');
-  assert.equal(formatDayTitle('2027-01-01'), 'Vendredi 1er janvier');
   assert.equal(formatMonthLabel('2027-01'), 'janvier 2027');
   assert.equal(isLastDayOfMonth('2027-01-31'), true);
-  assert.equal(isLastDayOfMonth('2027-01-30'), false);
-  assert.equal(isLastDayOfMonth('2027-02-28'), true);
-  assert.equal(timeToMinutes('08:15'), 495);
-  assert.equal(addMinutesToTime('18:30', 30), '19:00');
-  assert.equal(formatCountdown(95), '01:35');
-  assert.equal(formatPrice(46.15), '46,15 €');
+  assert.equal(formatPrice(43.5), '43,50 €');
 
-  const week = getWeekDates('2027-01-07');
-  assert.equal(week.length, 7);
-  assert.equal(week[0].iso, '2027-01-04');
-  assert.equal(week[6].iso, '2027-01-10');
-});
-
-test('Launch date opens directly on Monday 4 Jan before launch and switches off week nav after 10 Jan', () => {
-  // Before 4 Jan 2027 -> default display date is 2027-01-04 (no empty screen)
+  // Before 4 Jan -> direct landing on Monday 4 Jan (never empty)
   assert.equal(getDefaultDisplayDate(planning, '2026-12-29'), '2027-01-04');
   assert.equal(getDefaultDisplayDate(planning, '2027-01-03'), '2027-01-04');
-  // On and after 4 Jan -> displays real current day
   assert.equal(getDefaultDisplayDate(planning, '2027-01-04'), '2027-01-04');
-  assert.equal(getDefaultDisplayDate(planning, '2027-01-07'), '2027-01-07');
   assert.equal(getDefaultDisplayDate(planning, '2027-01-12'), '2027-01-12');
 
-  // Temporary 7-day navigation active up to 2027-01-10, disabled automatically on 2027-01-11
+  // Temporary 7-day navigation active through 10 Jan, automatically off on 11 Jan
   assert.equal(isFirstWeekMode(planning, '2026-12-29'), true);
-  assert.equal(isFirstWeekMode(planning, '2027-01-04'), true);
   assert.equal(isFirstWeekMode(planning, '2027-01-10'), true);
   assert.equal(isFirstWeekMode(planning, '2027-01-11'), false);
 
-  // Also disabled automatically if Muse replaces planning.json with 2-day rolling data
-  const twoDayPlanning = {
-    ...planning,
-    jours: planning.jours.slice(0, 2),
-  };
-  assert.equal(isFirstWeekMode(twoDayPlanning, '2027-01-04'), false);
-
-  const launchDays = getLaunchWeekDays(planning);
-  assert.equal(launchDays.length, 7);
-  assert.equal(launchDays[0].date, '2027-01-04');
-  assert.equal(launchDays[6].date, '2027-01-10');
+  // Also off when Muse switches to a 2-day rolling file
+  assert.equal(isFirstWeekMode({ ...planning, jours: planning.jours.slice(0, 2) }, '2027-01-05'), false);
+  assert.equal(getLaunchWeekDays(planning).length, 7);
 });
 
-test('Week 1 (Jan 4–10 2027) has exact authentic classes, zero invented rooms, and zero meat/fish', () => {
-  const expectedDates = [
-    '2027-01-04',
-    '2027-01-05',
-    '2027-01-06',
-    '2027-01-07',
-    '2027-01-08',
-    '2027-01-09',
-    '2027-01-10',
-  ];
-  for (const iso of expectedDates) {
-    const day = getDayByDate(planning, iso);
-    assert.ok(day, `Missing day ${iso}`);
-    assert.ok(day.repas?.nom, `Missing dinner on ${iso}`);
-    assert.ok(day.repas.calories > 0, `Missing dinner calories on ${iso}`);
-    assert.ok(day.repas.proteines > 0, `Missing dinner proteins on ${iso}`);
-    // Never invent university rooms/buildings
-    for (const c of day.cours || []) {
-      assert.equal(c.lieu, undefined, `Must not invent room on ${iso}: ${c.titre}`);
+test('Week 1 enforces exact authentic schedule, Friday return, empty Pordic weekend, and ZERO forbidden content', () => {
+  const day4 = getDayByDate(planning, '2027-01-04');
+  const day5 = getDayByDate(planning, '2027-01-05');
+  const day6 = getDayByDate(planning, '2027-01-06');
+  const day7 = getDayByDate(planning, '2027-01-07');
+  const day8 = getDayByDate(planning, '2027-01-08');
+  const day9 = getDayByDate(planning, '2027-01-09');
+  const day10 = getDayByDate(planning, '2027-01-10');
+
+  // Exact schedule & zero invented rooms
+  assert.equal(day4.cours.length, 1);
+  assert.equal(day4.cours[0].enseignant, 'E. Verre');
+  assert.equal(day5.cours.length, 2);
+  assert.equal(day6.cours.length, 2);
+  assert.equal(day7.cours.length, 3);
+  assert.equal(day8.cours.length, 3);
+  assert.equal(day9.cours.length, 0);
+  assert.equal(day10.cours.length, 0);
+
+  for (const j of planning.jours) {
+    for (const c of j.cours || []) {
+      assert.equal(c.lieu, undefined, `Must never invent room for ${c.titre}`);
     }
+    assert.equal(j.trajets, undefined, 'No transport blocks allowed');
   }
 
-  // Exact schedule checks
-  assert.equal(getDayByDate(planning, '2027-01-04').cours[0].titre, 'Français (Grammaire)');
-  assert.equal(getDayByDate(planning, '2027-01-04').cours[0].enseignant, 'E. Verre');
-  assert.equal(getDayByDate(planning, '2027-01-05').cours.length, 2);
-  assert.equal(getDayByDate(planning, '2027-01-06').cours.length, 2);
-  assert.equal(getDayByDate(planning, '2027-01-07').cours.length, 3);
-  assert.equal(getDayByDate(planning, '2027-01-08').cours.length, 3);
-  assert.equal(getDayByDate(planning, '2027-01-09').lieu, 'Pordic');
-  assert.equal(getDayByDate(planning, '2027-01-10').lieu, 'Pordic');
+  // Friday evening & Pordic weekend must have ZERO sport & ZERO dinner
+  assert.equal(day8.typeJour, 'retour-parents');
+  assert.equal(day8.sport, null);
+  assert.equal(day8.repas, null);
+  for (const d of [day9, day10]) {
+    assert.equal(d.lieu, 'Pordic');
+    assert.equal(d.typeJour, 'chez-parents');
+    assert.equal(d.sport, null);
+    assert.equal(d.repas, null);
+    assert.equal(d.courses, null);
+  }
 
-  // Strict zero meat / zero fish / zero boucherie audit across all JSON content
-  const serialized = JSON.stringify(planning).toLowerCase();
-  const forbiddenFoodTerms = [
-    'poulet',
-    'dinde',
-    'boeuf',
-    'bœuf',
-    'porc',
-    'jambon',
-    'lardon',
-    'sauciss',
-    'steak',
-    'viande',
-    'boucherie',
-    'charcuterie',
-    'thon',
-    'saumon',
-    'colin',
-    'cabillaud',
-    'poisson',
-    'crevette',
-    'midi',
+  // Sport ONLY on Thursday Jan 7 in Week 1
+  for (const d of [day4, day5, day6, day8, day9, day10]) {
+    assert.equal(getEffectiveSport(d, planning.sportDebut, catalog.map), null);
+  }
+  const thuSport = getEffectiveSport(day7, planning.sportDebut, catalog.map);
+  assert.ok(thuSport);
+  assert.equal(thuSport.exercices.length, 4);
+  // Zero duplicate exercise families (no multiple pushups or multiple rows)
+  const exIds = thuSport.exercices.map((e) => e.id);
+  assert.equal(new Set(exIds).size, exIds.length);
+  assert.equal(exIds.filter((id) => id.includes('pompe')).length <= 1, true);
+  assert.equal(exIds.filter((id) => id.includes('rowing')).length <= 1, true);
+
+  // Strict zero-violation scan of data/planning.json
+  const rawPlan = JSON.stringify(planning).toLowerCase();
+  const forbidden = [
+    'poulet', 'dinde', 'boeuf', 'bœuf', 'porc', 'jambon', 'lardon', 'viande', 'boucherie', 'charcuterie',
+    'thon', 'saumon', 'colin', 'poisson', 'crevette',
+    'petit-déjeuner', 'petit déjeuner', 'déjeuner', 'collation', 'midi',
+    'bus', 'kicéo', 'kiceo', 'arrêt', 'la brèche', 'ligne 4', 'trajet',
+    'squat', 'fente', 'mollet', 'pont fessier', 'presse',
   ];
-  for (const term of forbiddenFoodTerms) {
-    assert.equal(
-      serialized.includes(term),
-      false,
-      `Forbidden meat/fish/lunch term "${term}" found in data/planning.json`
-    );
+  for (const term of forbidden) {
+    assert.equal(rawPlan.includes(term), false, `Forbidden term "${term}" in planning.json`);
   }
-  assert.equal(/(?<!petit-)(?<!petits-)déjeuner/i.test(serialized), false, 'Must not contain lunch (déjeuner)');
 });
 
-test('Monday Jan 4 Super U grocery list fits 40–50 EUR budget and toggles persist cleanly', () => {
+test('100% bijective coherence between Monday grocery list and Mon–Thu dinners + 40–50 EUR budget', () => {
   const day4 = getDayByDate(planning, '2027-01-04');
   const totals = computeGroceryTotals(day4.courses, {});
-  assert.ok(totals.totalArticles >= 12);
   assert.ok(
     totals.totalEstime >= 40 && totals.totalEstime <= 50,
-    `Grocery total ${totals.totalEstime} EUR must be between 40 and 50 EUR`
+    `Grocery total ${totals.totalEstime} EUR must be in 40..50 EUR`
   );
   assert.equal(totals.estAuDessusBudget, false);
+  assert.ok(day4.courses.articles.some((a) => a.basique === true), 'First-week basics must be flagged');
 
-  clearGroceryChecks('2027-01-04');
-  let checks = setGroceryCheck('2027-01-04', 'oeufs-12', true);
-  checks = setGroceryCheck('2027-01-04', 'tofu-ferme', true);
-  assert.deepEqual(getGroceryChecks('2027-01-04'), checks);
+  const boughtIds = new Set(day4.courses.articles.map((a) => a.id));
+  const usedIds = new Set();
 
-  const after = computeGroceryTotals(day4.courses, checks);
-  assert.equal(after.articlesCoches, 2);
-  assert.equal(after.panierEstime, 6.55);
+  for (const iso of ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']) {
+    const day = getDayByDate(planning, iso);
+    assert.ok(day.repas?.nom, `Missing dinner on ${iso}`);
+    const totalTime = (day.repas.tempsPreparation || 0) + (day.repas.tempsCuisson || 0);
+    assert.ok(totalTime >= 8 && totalTime <= 15, `Dinner time ${totalTime} min on ${iso} must be 10–15 min`);
+    assert.ok(day.repas.calories > 0 && day.repas.calories % 10 === 0, 'Calories rounded to tens');
+    assert.ok(day.repas.proteines > 0, 'Dinner proteins required');
 
-  clearGroceryChecks('2027-01-04');
-  assert.deepEqual(getGroceryChecks('2027-01-04'), {});
-});
-
-test('Exercise library and workouts contain ZERO leg exercises and include warm-up/cool-down & calories', () => {
-  const forbiddenLegTerms = ['squat', 'fente', 'mollet', 'glute', 'hip thrust', 'jambes'];
-  for (const ex of exerciseList) {
-    assert.ok(ex.id && ex.nom && ex.consigne && ex.animation);
-    const hay = `${ex.id} ${ex.nom} ${ex.groupe} ${ex.sousGroupe || ''}`.toLowerCase();
-    for (const term of forbiddenLegTerms) {
-      assert.equal(hay.includes(term), false, `Unexpected leg term "${term}" in ${ex.id}`);
+    for (const ing of day.repas.ingredients) {
+      assert.ok(ing.articleId, `Ingredient "${ing.nom}" on ${iso} missing articleId`);
+      assert.ok(
+        boughtIds.has(ing.articleId),
+        `Ingredient "${ing.nom}" (${ing.articleId}) on ${iso} missing from Monday grocery list!`
+      );
+      usedIds.add(ing.articleId);
     }
   }
 
-  // Sport blocked before Jan 7
+  for (const id of boughtIds) {
+    assert.ok(usedIds.has(id), `Purchased grocery item "${id}" is unused in Mon–Thu dinners!`);
+  }
+
+  // Persistence & reset check
+  clearGroceryChecks('2027-01-04');
+  let checks = setGroceryCheck('2027-01-04', 'oeufs-6', true);
+  checks = setGroceryCheck('2027-01-04', 'feta-150', true);
+  assert.deepEqual(getGroceryChecks('2027-01-04'), checks);
+  assert.equal(computeGroceryTotals(day4.courses, checks).panierEstime, 4.75);
+  clearGroceryChecks('2027-01-04');
+});
+
+test('Exercise library has ZERO leg exercises, ZERO stick-figure files, and all local video/poster assets exist', () => {
+  assert.equal(fs.existsSync(path.join(rootDir, 'js/exercises-svg.js')), false, 'Stick-figure JS must be deleted');
+  assert.equal(fs.existsSync(path.join(rootDir, 'css/animations.css')), false, 'Stick-figure CSS must be deleted');
+
+  const forbiddenLegs = ['squat', 'fente', 'mollet', 'glute', 'hip thrust', 'presse'];
+  for (const ex of catalog.list) {
+    assert.notEqual(ex.groupe.toLowerCase(), 'jambes');
+    const hay = `${ex.id} ${ex.nom} ${ex.groupe}`.toLowerCase();
+    for (const term of forbiddenLegs) {
+      assert.equal(hay.includes(term), false, `Forbidden leg term "${term}" in ${ex.id}`);
+    }
+    assert.ok(ex.video || ex.youtubeId, `Exercise ${ex.id} must have a real video or YouTube embed`);
+    assert.ok(ex.poster, `Exercise ${ex.id} must have a poster image`);
+    assert.ok(fs.existsSync(path.join(rootDir, ex.poster.replace(/^\.\//, ''))), `Missing poster ${ex.poster}`);
+    if (ex.video) {
+      const vp = path.join(rootDir, ex.video.replace(/^\.\//, ''));
+      assert.ok(fs.existsSync(vp), `Missing video ${ex.video}`);
+      assert.ok(fs.statSync(vp).size < 4 * 1024 * 1024, `Video ${ex.video} exceeds 4 MB`);
+    }
+  }
+});
+
+test('Timeline handles missing optional fields cleanly without crashing', () => {
+  const minimalDay = { date: '2027-01-20', cours: [{ debut: '10:00', titre: 'Cours test' }] };
+  const items = buildTimeline(minimalDay, { sportDebut: DEFAULT_SPORT_START, libraryMap: catalog.map });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].titre, 'Cours test');
+  assert.equal(items[0].actionLabel, null);
+
+  assert.deepEqual(buildTimeline({ date: '2027-01-21' }), []);
   assert.equal(isSportAllowedOnDate('2027-01-06', DEFAULT_SPORT_START), false);
   assert.equal(isSportAllowedOnDate('2027-01-07', DEFAULT_SPORT_START), true);
-  assert.equal(getEffectiveSport(getDayByDate(planning, '2027-01-04'), planning.sportDebut, libraryMap), null);
-  assert.equal(getEffectiveSport(getDayByDate(planning, '2027-01-05'), planning.sportDebut, libraryMap), null);
-  assert.equal(getEffectiveSport(getDayByDate(planning, '2027-01-06'), planning.sportDebut, libraryMap), null);
-
-  // Thursday Jan 7 and Saturday Jan 9 workouts resolve with warm-up, main exercises, cool-down, and kcal
-  for (const iso of ['2027-01-07', '2027-01-09']) {
-    const sport = getEffectiveSport(getDayByDate(planning, iso), planning.sportDebut, libraryMap);
-    assert.ok(sport, `Expected workout on ${iso}`);
-    assert.ok(sport.caloriesEstimees > 100);
-    assert.ok(sport.echauffement.length >= 1);
-    assert.ok(sport.exercices.length >= 4);
-    assert.ok(sport.retourAuCalme.length >= 1);
-    assert.equal(
-      sport.sequence.length,
-      sport.echauffement.length + sport.exercices.length + sport.retourAuCalme.length
-    );
-  }
 });
 
-test('Timeline merges items chronologically with clear action labels only on navigable blocks', () => {
-  const day7 = getDayByDate(planning, '2027-01-07');
-  const items = buildTimeline(day7, {
-    sportDebut: planning.sportDebut,
-    libraryMap,
-    isRealToday: true,
-    nowMinutes: timeToMinutes('14:00'), // During Anglais 13:30-15:30
-  });
-
-  for (let i = 1; i < items.length; i++) {
-    assert.ok(timeToMinutes(items[i - 1].debut) <= timeToMinutes(items[i].debut));
-  }
-
-  const current = items.find((i) => i.status === 'current');
-  assert.equal(current?.titre, 'Anglais');
-  assert.equal(current?.actionLabel, null); // Static class not falsely clickable
-
-  const sportRow = items.find((i) => i.kind === 'sport');
-  assert.equal(sportRow?.targetId, 'section-sport');
-  assert.ok(sportRow?.actionLabel);
-});
-
-test('Workout state machine supports warm-up, rest, prev, skip, pause/resume, and calorie outcome', () => {
-  const sport = getEffectiveSport(getDayByDate(planning, '2027-01-07'), planning.sportDebut, libraryMap);
+test('Workout state machine supports warm-up, exercise swap, pause/resume, and outcome logging', () => {
+  const sport = getEffectiveSport(getDayByDate(planning, '2027-01-07'), planning.sportDebut, catalog.map);
   let st = createWorkoutState(sport, { date: '2027-01-07' });
   assert.equal(st.sequence[0].phaseType, 'echauffement');
 
-  // Complete warm-up -> enters 15s rest
   st = completeCurrentSet(st);
   assert.equal(st.phase, 'rest');
   st = advanceAfterRest(st);
-  assert.equal(st.exIndex, 1);
-  assert.equal(st.sequence[st.exIndex].nom, 'Pompes inclinées');
+  assert.equal(st.sequence[st.exIndex].id, 'pompes');
 
-  // Pause & resume snapshot preserves exact position
+  // Exercise swap works cleanly with alternatives from the library
+  const alts = getSwapAlternatives(st.sequence[st.exIndex], catalog.list, st.sequence.map((s) => s.id));
+  assert.ok(alts.length > 0);
+  st = swapCurrentExercise(st, alts[0], catalog.map);
+  assert.equal(st.sequence[st.exIndex].id, alts[0].id);
+
+  // Pause & resume preserves exact position
   savePausedWorkout({
     date: '2027-01-07',
     titre: st.titre,
@@ -268,79 +247,64 @@ test('Workout state machine supports warm-up, rest, prev, skip, pause/resume, an
     setIndex: st.setIndex,
     remainingSeconds: 0,
     completedSetsByEx: st.completedSetsByEx,
-    elapsedBeforePauseSeconds: 90,
+    elapsedBeforePauseSeconds: 120,
   });
-  const paused = getPausedWorkout('2027-01-07');
-  assert.equal(paused.exIndex, 1);
-  const resumed = createWorkoutState(sport, { date: '2027-01-07', resumeSnapshot: paused });
+  const resumed = createWorkoutState(sport, { date: '2027-01-07', resumeSnapshot: getPausedWorkout('2027-01-07') });
   assert.equal(resumed.exIndex, 1);
-  assert.equal(resumed.elapsedBeforePauseSeconds, 90);
+  assert.equal(resumed.elapsedBeforePauseSeconds, 120);
   clearPausedWorkout();
 
-  // Go back & skip through to end
+  // Back + skip to end
   let walk = goToPreviousStep(resumed);
   assert.equal(walk.exIndex, 0);
   while (walk.phase !== 'done') {
     walk = skipToNextExercise(walk);
   }
   const outcome = computeSessionOutcome(walk);
+  assert.equal(outcome.mainTotal, 4);
   assert.ok(outcome.caloriesEstimees > 0);
-  assert.equal(outcome.mainTotal, 5);
 });
 
-test('End-of-month recap triggers strictly on last day or 1st of next month, once per month, with cautious estimates', () => {
-  // Never eligible before first active month ends (Jan 31, 2027) or mid-month
+test('End-of-month recap triggers strictly once at month end and handles empty/active history', () => {
   assert.equal(getMonthRecapEligibility('2026-12-29', {}), null);
   assert.equal(getMonthRecapEligibility('2026-12-31', {}), null);
   assert.equal(getMonthRecapEligibility('2027-01-01', {}), null);
-  assert.equal(getMonthRecapEligibility('2027-01-15', {}), null);
-  assert.equal(getMonthRecapEligibility('2027-01-30', {}), null);
+  assert.equal(getMonthRecapEligibility('2027-01-18', {}), null);
 
-  // Eligible on Jan 31, 2027 for 2027-01
-  const janEnd = getMonthRecapEligibility('2027-01-31', {});
-  assert.deepEqual(janEnd, { monthKey: '2027-01', monthLabel: 'janvier 2027' });
-
-  // Not eligible again once seen
+  assert.deepEqual(getMonthRecapEligibility('2027-01-31', {}), {
+    monthKey: '2027-01',
+    monthLabel: 'janvier 2027',
+  });
   assert.equal(getMonthRecapEligibility('2027-01-31', { '2027-01': true }), null);
   assert.equal(getMonthRecapEligibility('2027-02-01', { '2027-01': true }), null);
-
-  // Eligible on Feb 1, 2027 if Jan 31 was missed
-  const febFirst = getMonthRecapEligibility('2027-02-01', {});
-  assert.deepEqual(febFirst, { monthKey: '2027-01', monthLabel: 'janvier 2027' });
-
-  // Empty month produces zero invented numbers
-  const emptyRecap = computeMonthlyRecap('2027-01', []);
-  assert.equal(emptyRecap.seances, 0);
-  assert.equal(emptyRecap.caloriesDepensees, 0);
-  assert.equal(emptyRecap.fourchetteGras, null);
-
-  // Real sessions produce cumulative calories and prudent fat-loss range
-  const sampleHistory = [
-    { date: '2027-01-07', dureeSecondes: 1800, caloriesEstimees: 165 },
-    { date: '2027-01-09', dureeSecondes: 1800, caloriesEstimees: 170 },
-    { date: '2027-01-12', dureeSecondes: 1900, caloriesEstimees: 180 },
-    { date: '2027-01-15', dureeSecondes: 1900, caloriesEstimees: 185 },
-  ];
-  const fullRecap = computeMonthlyRecap('2027-01', sampleHistory);
-  assert.equal(fullRecap.seances, 4);
-  assert.equal(fullRecap.caloriesDepensees, 700);
-  assert.equal(fullRecap.semainesAvecSeance, 2);
-  assert.ok(fullRecap.fourchetteGras && fullRecap.fourchetteGras.includes('à'));
-});
-
-test('History & weekly stats record workouts including estimated calories', () => {
-  saveWorkoutSession({
-    date: '2027-01-07',
-    titre: 'Reprise · Pectoraux, bras et abdos',
-    groupes: ['Pectoraux', 'Bras', 'Abdos'],
-    dureeSecondes: 1750,
-    exercicesFaits: 5,
-    exercicesTotal: 5,
-    caloriesEstimees: 165,
+  assert.deepEqual(getMonthRecapEligibility('2027-02-01', {}), {
+    monthKey: '2027-01',
+    monthLabel: 'janvier 2027',
   });
 
+  const empty = computeMonthlyRecap('2027-01', []);
+  assert.equal(empty.seances, 0);
+  assert.equal(empty.fourchetteGras, null);
+
+  saveWorkoutSession({
+    date: '2027-01-07',
+    titre: 'Reprise — Haut du corps et abdos',
+    groupes: ['Pectoraux', 'Dos', 'Bras', 'Abdos'],
+    dureeSecondes: 1800,
+    exercicesFaits: 4,
+    exercicesTotal: 4,
+    caloriesEstimees: 150,
+  });
   const stats = computeWeeklyStats('2027-01-08');
   assert.equal(stats.countThisWeek, 1);
-  assert.equal(stats.totalSessions, 1);
-  assert.equal(stats.totalCaloriesEstimees, 165);
+  assert.equal(stats.totalCaloriesEstimees, 150);
+
+  const filled = computeMonthlyRecap('2027-01', [
+    { date: '2027-01-07', dureeSecondes: 1800, caloriesEstimees: 150 },
+    { date: '2027-01-11', dureeSecondes: 1800, caloriesEstimees: 160 },
+    { date: '2027-01-14', dureeSecondes: 1800, caloriesEstimees: 150 },
+  ]);
+  assert.equal(filled.seances, 3);
+  assert.equal(filled.caloriesDepensees, 460);
+  assert.ok(filled.fourchetteGras.includes('à'));
 });

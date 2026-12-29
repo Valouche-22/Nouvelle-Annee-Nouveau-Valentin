@@ -1,8 +1,8 @@
 import { computeGroceryTotals } from './data.js';
-import { formatPrice, formatTimeDisplay } from './date.js';
+import { formatDayTitle, formatPrice, formatTimeDisplay } from './date.js';
 import { escapeHtml } from './ui.js';
 
-export function renderGroceriesSection(day, checkedMap) {
+export function renderGroceriesSection(day, checkedMap, { showDayContext = false } = {}) {
   const courses = day?.courses;
   if (!courses || !Array.isArray(courses.articles) || courses.articles.length === 0) {
     return '';
@@ -15,16 +15,17 @@ export function renderGroceriesSection(day, checkedMap) {
       : courses.debut
         ? formatTimeDisplay(courses.debut)
         : '';
-
-  const locationParts = [courses.magasin, courses.arret].filter(Boolean).join(' · ');
+  const metaText = showDayContext
+    ? [formatDayTitle(day.date), slotLabel].filter(Boolean).join(' · ')
+    : slotLabel;
 
   const groups = [];
   const groupIndex = new Map();
   courses.articles.forEach((article, idx) => {
-    const rayon = article.rayon || '';
+    const rayon = article.rayon || (article.basique ? 'Basiques — première semaine' : 'Produits');
     if (!groupIndex.has(rayon)) {
       groupIndex.set(rayon, groups.length);
-      groups.push({ rayon, items: [] });
+      groups.push({ rayon, isBasic: Boolean(article.basique), items: [] });
     }
     groups[groupIndex.get(rayon)].items.push({
       ...article,
@@ -32,19 +33,14 @@ export function renderGroceriesSection(day, checkedMap) {
     });
   });
 
-  const showGroupHeadings = groups.some((g) => g.rayon);
-
   const listHtml = groups
     .map((group) => {
-      const heading =
-        showGroupHeadings && group.rayon
-          ? `<div class="grocery-group-label">${escapeHtml(group.rayon)}</div>`
-          : '';
+      const heading = `<div class="row-group-label ${group.isBasic ? 'row-group-label--basic' : ''}">${escapeHtml(group.rayon)}</div>`;
       const rows = group.items
         .map((item) => {
           const isChecked = Boolean(checkedMap[item.key]);
           return `
-            <label class="grocery-item ${isChecked ? 'is-checked' : ''}" data-grocery-row="${escapeHtml(item.key)}">
+            <label class="grocery-row ${isChecked ? 'is-checked' : ''}" data-grocery-row="${escapeHtml(item.key)}">
               <input
                 type="checkbox"
                 data-grocery-toggle="${escapeHtml(item.key)}"
@@ -65,52 +61,47 @@ export function renderGroceriesSection(day, checkedMap) {
     .join('');
 
   return `
-    <section id="section-courses" class="day-section" aria-labelledby="heading-courses">
-      <div class="section-header">
-        <h2 id="heading-courses" class="section-kicker section-kicker--meal">Courses</h2>
-        ${slotLabel ? `<span class="section-meta tabular">${escapeHtml(slotLabel)}</span>` : ''}
-      </div>
-
-      ${locationParts ? `<h3 class="section-title">${escapeHtml(locationParts)}</h3>` : ''}
-      ${courses.note ? `<p class="section-note">${escapeHtml(courses.note)}</p>` : ''}
-
-      <div class="grocery-summary">
-        <div>
-          <div class="grocery-stat-label">Dans le panier</div>
-          <div class="grocery-stat-value tabular" data-grocery-cart>${escapeHtml(formatPrice(stats.panierEstime))}</div>
+    <section id="section-courses" class="section-block" aria-labelledby="heading-courses">
+      <h2 id="heading-courses" class="section-label">Courses</h2>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">${escapeHtml(courses.magasin || 'Super U Arradon')}</h3>
+          ${metaText ? `<span class="card-meta tabular">${escapeHtml(metaText)}</span>` : ''}
         </div>
-        <div>
-          <div class="grocery-stat-label">Total estimé</div>
-          <div class="grocery-stat-value tabular ${stats.estAuDessusBudget ? 'is-over' : ''}" data-grocery-total>
-            ${escapeHtml(formatPrice(stats.totalEstime))}
+        ${courses.note ? `<p class="card-desc">${escapeHtml(courses.note)}</p>` : ''}
+
+        <div class="grocery-totals">
+          <div>
+            <div class="grocery-total-lbl">Dans le panier</div>
+            <div class="grocery-total-val tabular" data-grocery-cart>${escapeHtml(formatPrice(stats.panierEstime))}</div>
+          </div>
+          <div>
+            <div class="grocery-total-lbl">Total estimé</div>
+            <div class="grocery-total-val tabular" data-grocery-total>${escapeHtml(formatPrice(stats.totalEstime))}</div>
+          </div>
+          <div>
+            <div class="grocery-total-lbl">Articles cochés</div>
+            <div class="grocery-total-val tabular" data-grocery-count>${stats.articlesCoches} / ${stats.totalArticles}</div>
           </div>
         </div>
-        <div>
-          <div class="grocery-stat-label">Articles</div>
-          <div class="grocery-stat-value tabular" data-grocery-count>
-            ${stats.articlesCoches} / ${stats.totalArticles}
-          </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" data-grocery-progress style="width: ${stats.progressPct}%"></div>
         </div>
-      </div>
 
-      <div class="progress-track" aria-hidden="true">
-        <div class="progress-fill" data-grocery-progress style="width: ${stats.progressPct}%"></div>
-      </div>
+        <div>${listHtml}</div>
 
-      <div class="grocery-list">
-        ${listHtml}
-      </div>
-
-      <div class="grocery-footer">
-        <span class="tabular">Budget cible : 40 à ${escapeHtml(String(stats.budgetMax))} € · 1 grand sac</span>
-        <button
-          type="button"
-          class="btn--ghost"
-          data-grocery-reset="${escapeHtml(day.date)}"
-          ${stats.articlesCoches === 0 ? 'disabled' : ''}
-        >
-          Tout décocher
-        </button>
+        <div class="grocery-footer">
+          <span class="tabular">Budget cible : 40 à ${escapeHtml(String(stats.budgetMax))} € · 1 grand sac</span>
+          <button
+            type="button"
+            class="btn--ghost"
+            data-grocery-reset="${escapeHtml(day.date)}"
+            ${stats.articlesCoches === 0 ? 'disabled' : ''}
+          >
+            Tout décocher
+          </button>
+        </div>
       </div>
     </section>
   `;

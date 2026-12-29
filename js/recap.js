@@ -11,10 +11,10 @@ import { escapeHtml, ICONS } from './ui.js';
 const FIRST_ACTIVE_MONTH = '2027-01';
 
 /**
- * End-of-month recap popup is ONLY eligible on:
+ * End-of-month recap popup opens ONLY on:
  * - the last day of month M (for month M), OR
  * - the 1st day of month M+1 (for month M),
- * and ONLY once per month, never before January 2027 ends.
+ * once per month, never before January 2027 ends.
  */
 export function getMonthRecapEligibility(realTodayIso, seenMonthsMap = {}) {
   const dt = parseISODate(realTodayIso);
@@ -50,10 +50,6 @@ function formatFatRange(lowGrams, highGrams) {
   return `${lowKg} à ${highKg} kg`;
 }
 
-/**
- * Computes conservative monthly recap stats strictly from real local workout history.
- * Never invents figures when no session was logged in that month.
- */
 export function computeMonthlyRecap(monthKey, history = []) {
   const entries = Array.isArray(history)
     ? history.filter((item) => item && typeof item.date === 'string' && item.date.startsWith(monthKey))
@@ -86,13 +82,10 @@ export function computeMonthlyRecap(monthKey, history = []) {
     const kcal =
       Number(item.caloriesEstimees) > 0
         ? Number(item.caloriesEstimees)
-        : Math.round((secs / 60) * 5.2);
+        : Math.round((secs / 60) * 5);
     caloriesDepensees += kcal;
   }
 
-  // Conservative fat-loss estimate (~7700 kcal per kg of adipose tissue).
-  // Lower bound = workout burn alone (conservative factor);
-  // Upper bound = workout burn + modest companion deficit from balanced evening meals.
   const rawLowGrams = Math.round((caloriesDepensees / 9000) * 1000);
   const rawHighGrams = Math.round(((caloriesDepensees + seances * 160) / 7200) * 1000);
 
@@ -104,31 +97,33 @@ export function computeMonthlyRecap(monthKey, history = []) {
     monthLabel,
     seances,
     semainesAvecSeance: weeksSet.size,
-    caloriesDepensees: Math.round(caloriesDepensees),
+    caloriesDepensees: Math.round(caloriesDepensees / 10) * 10,
     dureeTotaleSecondes,
     fourchetteGras: formatFatRange(lowGrams, highGrams),
   };
 }
 
-export function renderMonthlyRecapModal(recap) {
+export function renderMonthlyRecapModal(recap, { markSeen = true } = {}) {
+  const closeAttr = markSeen ? `data-close-recap="${escapeHtml(recap.monthKey)}"` : 'data-close-modal';
+
   if (recap.seances === 0) {
     return `
       <div class="modal-sheet" role="document" aria-labelledby="recap-modal-title">
         <div class="modal-head">
           <div>
-            <div class="modal-kicker">Récap mensuel</div>
+            <div class="section-label" style="margin-bottom:4px">Bilan mensuel</div>
             <h2 id="recap-modal-title" class="modal-title">Bilan de ${escapeHtml(recap.monthLabel)}</h2>
           </div>
-          <button type="button" class="icon-btn" data-close-recap="${escapeHtml(recap.monthKey)}" aria-label="Fermer le récap mensuel">
+          <button type="button" class="icon-btn" ${closeAttr} aria-label="Fermer le bilan mensuel">
             ${ICONS.close}
           </button>
         </div>
 
-        <p class="modal-consigne">
-          Aucune séance enregistrée dans l'historique local pour ${escapeHtml(recap.monthLabel)}. Aucune estimation de dépense ou de perte de gras n'est calculée sans données.
+        <p class="card-desc" style="margin-bottom:18px">
+          Aucune séance n'a été enregistrée en ${escapeHtml(recap.monthLabel)}. Aucune estimation de dépense ni de perte de gras n'est calculée sans données.
         </p>
 
-        <button type="button" class="btn btn--primary btn--full" data-close-recap="${escapeHtml(recap.monthKey)}">
+        <button type="button" class="btn btn--primary btn--full" ${closeAttr}>
           Fermer
         </button>
       </div>
@@ -139,42 +134,42 @@ export function renderMonthlyRecapModal(recap) {
     <div class="modal-sheet" role="document" aria-labelledby="recap-modal-title">
       <div class="modal-head">
         <div>
-          <div class="modal-kicker">Récap mensuel · Estimations</div>
+          <div class="section-label" style="margin-bottom:4px">Bilan mensuel · Estimations</div>
           <h2 id="recap-modal-title" class="modal-title">Bilan de ${escapeHtml(recap.monthLabel)}</h2>
         </div>
-        <button type="button" class="icon-btn" data-close-recap="${escapeHtml(recap.monthKey)}" aria-label="Fermer le récap mensuel">
+        <button type="button" class="icon-btn" ${closeAttr} aria-label="Fermer le bilan mensuel">
           ${ICONS.close}
         </button>
       </div>
 
-      <div class="recap-metrics">
-        <div class="recap-metric">
-          <div class="recap-metric-val tabular">${recap.seances}</div>
-          <div class="recap-metric-lbl">${recap.seances > 1 ? 'Séances réalisées' : 'Séance réalisée'}</div>
+      <div class="recap-grid">
+        <div class="recap-cell">
+          <div class="recap-val tabular">${recap.seances}</div>
+          <div class="recap-lbl">${recap.seances > 1 ? 'Séances faites' : 'Séance faite'}</div>
         </div>
-        <div class="recap-metric">
-          <div class="recap-metric-val tabular">~${recap.caloriesDepensees} kcal</div>
-          <div class="recap-metric-lbl">Dépensées (estimation)</div>
+        <div class="recap-cell">
+          <div class="recap-val tabular">~${recap.caloriesDepensees} kcal</div>
+          <div class="recap-lbl">Dépensées (estimation)</div>
         </div>
-        <div class="recap-metric">
-          <div class="recap-metric-val tabular">${recap.semainesAvecSeance}</div>
-          <div class="recap-metric-lbl">${recap.semainesAvecSeance > 1 ? 'Semaines avec séance' : 'Semaine avec séance'}</div>
+        <div class="recap-cell">
+          <div class="recap-val tabular">${recap.semainesAvecSeance}</div>
+          <div class="recap-lbl">${recap.semainesAvecSeance > 1 ? 'Semaines régulières' : 'Semaine active'}</div>
         </div>
-        <div class="recap-metric">
-          <div class="recap-metric-val tabular">${escapeHtml(formatDurationSummary(recap.dureeTotaleSecondes))}</div>
-          <div class="recap-metric-lbl">Temps cumulé</div>
+        <div class="recap-cell">
+          <div class="recap-val tabular">${escapeHtml(formatDurationSummary(recap.dureeTotaleSecondes))}</div>
+          <div class="recap-lbl">Temps cumulé</div>
         </div>
       </div>
 
-      <div class="recap-box">
-        <div class="recap-range">Perte de gras estimée : ~${escapeHtml(recap.fourchetteGras)}</div>
-        <p class="recap-disclaimer">
-          Fourchette prudente basée uniquement sur tes séances enregistrées (estimation, hors repas du midi). Le poids affiché sur la balance peut peu bouger, voire stagner, si tu gagnes de la masse musculaire en parallèle.
+      <div class="recap-range-box">
+        <div class="recap-range-title">Perte de gras estimée : ~${escapeHtml(recap.fourchetteGras)}</div>
+        <p class="recap-note">
+          Estimation prudente basée sur tes séances (hors repas du midi). Le poids sur la balance peut peu bouger si tu prends du muscle en parallèle — c'est normal. On ne choisit pas non plus où l'on perd du gras en premier.
         </p>
       </div>
 
-      <button type="button" class="btn btn--primary btn--full" data-close-recap="${escapeHtml(recap.monthKey)}">
-        Fermer le bilan
+      <button type="button" class="btn btn--primary btn--full" ${closeAttr}>
+        Fermer
       </button>
     </div>
   `;

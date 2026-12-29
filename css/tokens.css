@@ -1,85 +1,91 @@
 :root {
   color-scheme: light;
 
-  /* Crisp neutral surfaces */
-  --bg: #f4f6f8;
-  --bg-translucent: rgba(244, 246, 248, 0.92);
+  /* Warm paper canvas — same visual family as Les Maîtres & GrammaMaître */
+  --bg: #f7f6f2;
+  --bg-translucent: rgba(247, 246, 242, 0.94);
   --surface: #ffffff;
-  --surface-subtle: #eaeef3;
-  --surface-active: #dce3ec;
+  --surface-subtle: #efeee8;
+  --surface-active: #e5e4dc;
 
-  /* High-contrast readable ink */
-  --ink: #0f172a;
-  --ink-secondary: #334155;
-  --ink-muted: #475569;
+  /* Monochrome ink with verified WCAG AA+ contrast */
+  --ink: #252722;
+  --ink-secondary: #585852;
+  --ink-muted: #6c6c64;
 
-  /* Borders */
-  --border: #dce2ea;
-  --border-strong: #b8c3d1;
+  /* Subtle 1px hairlines, zero shadows */
+  --border: #e3e2db;
+  --border-strong: #c9c8bf;
 
-  /* Single vivid primary accent (burnt tangerine orange) */
-  --accent: #d9480f;
-  --accent-hover: #b83b0a;
-  --accent-text: #c2410c;
-  --accent-soft: rgba(217, 72, 15, 0.1);
+  /* Single functional accent: deep calm sage green */
+  --accent: #5b6a51;
+  --accent-hover: #4b5842;
+  --accent-text: #4a5941;
+  --accent-soft: #eef3eb;
   --accent-ink: #ffffff;
 
-  /* Consistent secondary semantic color (teal for meals / completed) */
-  --secondary: #0f766e;
-  --secondary-soft: rgba(15, 118, 110, 0.1);
+  /* Active navigation pill (monochrome black, GrammaMaître signature) */
+  --nav-active-bg: #252722;
+  --nav-active-ink: #ffffff;
 
-  --danger: #b91c1c;
-  --danger-soft: rgba(185, 28, 28, 0.1);
+  /* Soft semantic pastels (background pastel + dark ink) */
+  --done-bg: #ebf3e7;
+  --done-ink: #2c4724;
+  --tip-bg: #faf6e6;
+  --tip-ink: #57491c;
+  --danger: #9b2c2c;
+  --danger-soft: #fcecec;
 
-  /* Single modern sans-serif family everywhere */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Single sans-serif family everywhere */
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  /* Radii & Layout */
+  /* Layout & radii */
   --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
 
-  --header-height: 56px;
-  --mobile-nav-height: 64px;
-  --content-max: 780px;
+  --header-height: 54px;
+  --mobile-nav-height: 60px;
+  --content-max: 640px;
 
-  /* Motion */
+  /* Restrained motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-fast: 150ms;
-  --duration-base: 220ms;
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  /* Crisp dark slate-blue surfaces */
-  --bg: #0d1117;
-  --bg-translucent: rgba(13, 17, 23, 0.92);
-  --surface: #161b22;
-  --surface-subtle: #21262d;
-  --surface-active: #2b323c;
+  /* Warm dark charcoal — never cold blue-black */
+  --bg: #171715;
+  --bg-translucent: rgba(23, 23, 21, 0.94);
+  --surface: #20201d;
+  --surface-subtle: #2a2a26;
+  --surface-active: #34342f;
 
-  /* Clear high-contrast light text */
-  --ink: #f0f6fc;
-  --ink-secondary: #c9d1d9;
-  --ink-muted: #93a0ae;
+  --ink: #f1f0eb;
+  --ink-secondary: #bab9b0;
+  --ink-muted: #94938a;
 
-  /* Borders */
-  --border: #2a313b;
-  --border-strong: #424b57;
+  --border: #2f2f2a;
+  --border-strong: #46463f;
 
-  /* Adapted vivid orange accent */
-  --accent: #f97316;
-  --accent-hover: #fb923c;
-  --accent-text: #fb923c;
-  --accent-soft: rgba(249, 115, 22, 0.16);
-  --accent-ink: #0d1117;
+  /* Same calm sage accent adapted for dark */
+  --accent: #8fa382;
+  --accent-hover: #a1b495;
+  --accent-text: #a7ba9b;
+  --accent-soft: rgba(143, 163, 130, 0.16);
+  --accent-ink: #151713;
 
-  /* Adapted secondary semantic teal */
-  --secondary: #2dd4bf;
-  --secondary-soft: rgba(45, 212, 191, 0.14);
+  --nav-active-bg: #f1f0eb;
+  --nav-active-ink: #171715;
 
-  --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.16);
+  --done-bg: rgba(143, 163, 130, 0.18);
+  --done-ink: #bfd2b2;
+  --tip-bg: rgba(212, 190, 120, 0.13);
+  --tip-ink: #e4d297;
+  --danger: #e88383;
+  --danger-soft: rgba(232, 131, 131, 0.15);
 }

@@ -1,14 +1,14 @@
 {
-  "name": "Sport & repas",
-  "short_name": "Sport & repas",
-  "description": "Emploi du temps, séances de sport, courses Super U et repas du soir.",
+  "name": "Nouvelle Année, Nouveau Valentin",
+  "short_name": "Nouveau Valentin",
+  "description": "Carnet quotidien : cours, séances haut du corps, dîners végétariens rapides et courses.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F4F6F8",
-  "theme_color": "#D9480F",
+  "background_color": "#F7F6F2",
+  "theme_color": "#5B6A51",
   "icons": [
     {
       "src": "./assets/icons/icon.svg",

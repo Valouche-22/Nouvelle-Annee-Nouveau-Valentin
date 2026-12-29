@@ -1,248 +1,264 @@
-# Sport & repas
+# Nouvelle Année, Nouveau Valentin
 
-> **Application en ligne (GitHub Pages) :** **[https://valouche-22.github.io/Nouvelle-Annee-Nouveau-Valentin/](https://valouche-22.github.io/Nouvelle-Annee-Nouveau-Valentin/)**
+> **Ouvrir l'application :** **[https://valouche-22.github.io/Nouvelle-Annee-Nouveau-Valentin/](https://valouche-22.github.io/Nouvelle-Annee-Nouveau-Valentin/)**
 
-Application web mobile-first pensée pour le quotidien de Valentin (L1 Licence professorat des écoles, studio à Arradon la semaine, retour à Pordic le week-end) : emploi du temps universitaire, trajets bus utiles, séances de musculation guidées (haut du corps et abdos), courses Super U Arradon et repas du soir végétariens.
-
----
-
-## Règles métier intégrées
-
-- **Aucune donnée codée en dur** : tout le contenu quotidien vit dans [`data/planning.json`](data/planning.json).
-- **Alimentation sans viande** : aucun produit carné ni charcuterie dans les repas ou les courses (et pas de poisson en première semaine). Protéines via œufs, produits laitiers (fromage blanc, feta), légumineuses (lentilles corail, pois chiches, haricots rouges) et tofu.
-- **Repas du soir uniquement** : le midi est géré hors application (rien d'affiché ni calculé sur le midi).
-- **Haut du corps et abdos uniquement** : pectoraux, bras (biceps/triceps), dos, épaules et abdos. **Aucun exercice de jambes** nulle part.
-- **Calories & protéines (estimations)** : chaque dîner affiche ses calories et protéines estimées ; chaque séance affiche les calories dépensées estimées. Aucun total journée inventé.
-- **Démarrage & navigation première semaine temporaire** :
-  - Avant le **lundi 4 janvier 2027**, la page d'accueil ouvre directement le lundi 4 janvier sans écran vide.
-  - Du **4 au 10 janvier 2027**, une barre de 7 jours (`Lun 4` → `Dim 10`) permet de naviguer dans toute la semaine (et les pastilles de la semaine dans **Suivi** sont cliquables).
-  - **À partir du lundi 11 janvier 2027** (`date > finSemaineLancement`), cette barre disparaît automatiquement sans toucher au code pour revenir au fonctionnement normal **Aujourd'hui / Demain** mis à jour chaque matin par Muse.
-- **Début du sport** : jeudi **7 janvier 2027** (`sportDebut: "2027-01-07"`). Avant cette date, aucune séance n'est affichée.
-- **Récap de fin de mois** : une fenêtre récapitulative s'ouvre automatiquement **uniquement le dernier jour du mois ou le 1er du mois suivant**, une seule fois par mois, à partir de l'historique local réel (séances faites, calories dépensées estimées, fourchette prudente de perte de gras estimée en précisant que la balance peut peu bouger si la masse musculaire augmente). Impossible à ouvrir en avance depuis l'interface normale.
-- **Hors ligne (PWA)** : `sw.js` met en cache l'interface tout en privilégiant toujours le réseau (`network-first`) pour `data/planning.json` afin que chaque mise à jour de Muse apparaisse immédiatement dès qu'il y a du réseau.
+Carnet quotidien personnel de Valentin (L1 Licence professorat des écoles, studio à Arradon du lundi au vendredi, retour chez ses parents à Pordic le week-end) pour sa résolution 2027 : perdre environ 5 kg de gras et prendre du muscle (bras, pectoraux, abdos, dos en soutien).
 
 ---
 
-## Format de `data/planning.json` (guide pour Muse)
+## Règles de base de l'application
+
+- **Dîner du soir uniquement** : aucun petit-déjeuner, aucun déjeuner, aucune collation. Les dîners sont **végétariens** (sans viande, sans charcuterie, sans poisson en première semaine), simples et rapides (**10 à 15 min maximum**).
+- **Haut du corps et abdos uniquement** : pectoraux, bras, dos, épaules et abdos. **Aucun exercice de jambes**, nulle part.
+- **Vendredi soir et week-end chez ses parents vides par défaut** : le vendredi, Valentin rentre à Pordic après les cours ; le samedi et le dimanche affichent un écran calme « Week-end à Pordic — rien à prévoir » (sauf exception explicite mise dans `data/planning.json` par Muse).
+- **Aucune mention de transport** : pas de bus, d'arrêt, de ligne ni d'horaire de trajet.
+- **Données séparées du code** : tout le planning vit dans [`data/planning.json`](data/planning.json), la bibliothèque d'exercices dans [`data/exercises.json`](data/exercises.json). Aucun backend, aucun compte, aucun tracker.
+- **Récap mensuel automatique** : popup affichée uniquement le dernier jour du mois ou le 1er du mois suivant, une seule fois par mois, avec estimation prudente en fourchette (tenant compte du gain de masse musculaire possible).
+
+---
+
+## Format de `data/planning.json` (documentation pour Muse)
 
 ### Objet racine
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
-| `version` | `number` | Oui | Version du schéma (`2`). |
-| `misAJourLe` | `string` | Non | Horodatage ISO de la mise à jour (ex. `"2027-01-11T06:00:00+01:00"`). |
-| `debutApplication` | `string` | Non | Date d'entrée en vigueur (`"2027-01-04"` par défaut). |
-| `finSemaineLancement` | `string` | Non | Fin de la navigation semaine temporaire (`"2027-01-10"` par défaut). |
-| `sportDebut` | `string` | Non | Date à partir de laquelle le sport est affiché (`"2027-01-07"` par défaut). |
-| `jours` | `Array<Jour>` | Oui | Liste des journées (toute la 1re semaine du 4 au 10 janv., puis aujourd'hui + demain à partir du 11 janv.). |
+| `version` | `number` | Oui | Version du format (`3`). |
+| `misAJourLe` | `string` | Non | Horodatage ISO de la dernière mise à jour (`"2027-01-11T06:00:00+01:00"`). |
+| `debutApplication` | `string` | Non | Date de début (`"2027-01-04"`). Avant cette date, l'accueil ouvre directement ce jour sans écran vide. |
+| `finSemaineLancement` | `string` | Non | Fin de la navigation 7 jours temporaire (`"2027-01-10"`). |
+| `sportDebut` | `string` | Non | Date à partir de laquelle les séances s'affichent (`"2027-01-07"`). |
+| `objectif` | `string` | Non | Phrase courte affichée sobrement sur le jour de démarrage. |
+| `jours` | `Array<Jour>` | **Oui** | Liste des journées (7 jours la première semaine, puis aujourd'hui + demain à partir du 11 janvier). |
 
-### Objet `Jour` (élément de `jours[]`)
+### Objet `Jour` (`jours[]`)
 
-Tout bloc absent ou à `null` (`cours`, `trajets`, `courses`, `sport`, `repas`) est simplement masqué sans jamais laisser de section vide.
+Tout champ optionnel omis ou mis à `null` est ignoré proprement sans casser l'affichage ni créer de bloc vide.
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
 | `date` | `string` | **Oui** | Date locale au format strict `YYYY-MM-DD`. |
-| `lieu` | `string` | Non | `"Arradon"` la semaine, `"Pordic"` le week-end. |
-| `cours` | `Array<Cours>` | Non | Cours universitaires du jour. |
-| `trajets` | `Array<Trajet>` | Non | Trajets bus utiles (ex. Kicéo ligne 4, arrêt La Brèche). |
-| `courses` | `Courses \| null` | Non | Créneau et liste Courses U (Super U Arradon). |
-| `sport` | `Sport \| null` | Non | Séance guidée (à partir du `2027-01-07`, soir ou matin, jamais le midi sauf très longue pause). |
-| `repas` | `Repas \| null` | Non | Repas du soir végétarien pour 1 personne uniquement. |
+| `lieu` | `string` | Non | `"Arradon"` ou `"Pordic"`. |
+| `typeJour` | `"arradon" \| "retour-parents" \| "chez-parents"` | Non | `"arradon"` par défaut ; `"retour-parents"` pour un vendredi de retour ; `"chez-parents"` pour un jour calme chez ses parents. |
+| `noteJour` | `string` | Non | Mention sobre affichée sur un jour de retour ou chez ses parents. |
+| `cours` | `Array<Cours>` | Non | `{ debut, fin?, titre, enseignant?, lieu?, type? }`. Ne jamais inventer de salle si inconnue. |
+| `courses` | `Courses \| null` | Non | `{ debut, fin?, magasin, budgetMax?, note?, articles[] }`. Chaque article : `{ id, nom, quantite, prix, rayon, basique? }`. |
+| `sport` | `Sport \| null` | Non | `{ debut, fin?, dureeEstimee, caloriesEstimees, titre, groupes[], effort?, note?, echauffement?, exercices[], retourAuCalme? }`. |
+| `repas` | `Repas \| null` | Non | Dîner uniquement : `{ heure, nom, tempsPreparation, tempsCuisson, calories, proteines, astuce?, ingredients[], etapes[] }`. |
 
-### `cours[]` et `trajets[]`
-
-| Champ | Type | Obligatoire | Description |
-| --- | --- | --- | --- |
-| `debut` | `string` | Oui | Heure de début (`HH:MM`). |
-| `fin` | `string` | Non | Heure de fin (`HH:MM`). |
-| `titre` | `string` | Oui | Intitulé exact du cours ou du trajet. |
-| `enseignant` | `string` | Non | Nom de l'enseignant si connu. |
-| `lieu` | `string` | Non | Salle ou arrêt de bus **uniquement si connu** (ne jamais inventer). |
-| `type` | `string` | Non | Étiquette courte (`"CM"`, `"TD"`, `"Évaluation"`). |
-
-### `courses`
-
-| Champ | Type | Obligatoire | Description |
-| --- | --- | --- | --- |
-| `debut` / `fin` | `string` | Oui / Non | Créneau prévu (`HH:MM`). |
-| `magasin` | `string` | Non | Ex. `"Super U Arradon"`. |
-| `arret` | `string` | Non | Ex. `"Arrêt La Brèche (ligne 4)"`. |
-| `budgetMax` | `number` | Non | Plafond indicatif en euros (`50` par défaut ; viser `40` à `50 €`). |
-| `note` | `string` | Non | Précision courte (volume 1 grand sac, contenu couvert). |
-| `articles` | `Array<Article>` | **Oui** | Produits sans viande (`{ id, nom, quantite, prix, rayon }`). |
-
-### `sport`
-
-| Champ | Type | Obligatoire | Description |
-| --- | --- | --- | --- |
-| `debut` / `fin` | `string` | Oui / Non | Heure prévue (`fin` calculée automatiquement via `debut + dureeEstimee` si omise). |
-| `dureeEstimee` | `number` | Non | Durée estimée en minutes (`25` à `40` min pour une reprise). |
-| `caloriesEstimees` | `number` | Recommandé | Dépense énergétique estimée prudente en kcal (ex. `165`). |
-| `titre` | `string` | Non | Titre de la séance. |
-| `groupes` | `Array<string>` | Non | Groupes ciblés (`"Pectoraux"`, `"Bras"`, `"Dos"`, `"Épaules"`, `"Abdos"`). |
-| `note` | `string` | Non | Conseil d'exécution ou progression prévue. |
-| `echauffement` | `Array<Exercice>` | Non | Étapes d'échauffement (un échauffement haut du corps est ajouté par défaut si omis). |
-| `exercices` | `Array<Exercice>` | **Oui** | Exercices principaux (par `id` de `data/exercises.json` ou définis librement en ligne). |
-| `retourAuCalme` | `Array<Exercice>` | Non | Étirements de fin (un retour au calme est ajouté par défaut si omis). |
-
-Chaque exercice accepte : `id`, `nom`, `groupe`, `type` (`"reps"` ou `"duree"`), `series`, `reps` ou `duree` (en secondes), `repos` (secondes), `charge`, `consigne`, `animation` ou `illustration`.
-
-### `repas` (dîner uniquement, sans viande)
-
-| Champ | Type | Obligatoire | Description |
-| --- | --- | --- | --- |
-| `heure` | `string` | Non | Heure indicative (`"19:30"` par défaut). |
-| `nom` | `string` | **Oui** | Nom du plat. |
-| `tempsPreparation` | `number` | Non | Minutes de préparation. |
-| `tempsCuisson` | `number` | Non | Minutes de cuisson. |
-| `calories` | `number` | Recommandé | Calories estimées du dîner (kcal). |
-| `proteines` | `number` | Recommandé | Protéines estimées du dîner (g). |
-| `note` | `string` | Non | Astuce pratique (conservation, réutilisation le lendemain). |
-| `ingredients` | `Array<{ nom, quantite }>` | Non | Ingrédients pour 1 personne. |
-| `etapes` | `Array<string>` | Non | Étapes courtes dans l'ordre. |
+Chaque exercice de `sport.exercices[]` référence un `id` de [`data/exercises.json`](data/exercises.json) et peut préciser `series`, `reps` (ou `duree` en secondes), `fourchette`, `repos` (secondes) et `charge`.
 
 ---
 
-## Exemples complets
+## Exemples complets et valides pour Muse
 
-### Exemple 1 — Journée complète (cours, courses, séance et dîner)
+### 1. Journée à Arradon avec cours, séance et dîner
+
+```json
+{
+  "date": "2027-01-14",
+  "lieu": "Arradon",
+  "typeJour": "arradon",
+  "cours": [
+    { "debut": "09:00", "fin": "12:00", "titre": "Français (Orthographe)", "enseignant": "A. Billon" },
+    { "debut": "13:30", "fin": "15:30", "titre": "Anglais", "enseignant": "C. Raveneau" }
+  ],
+  "courses": null,
+  "sport": {
+    "debut": "18:30",
+    "dureeEstimee": 30,
+    "caloriesEstimees": 150,
+    "titre": "Dos, épaules et abdos",
+    "groupes": ["Dos", "Épaules", "Abdos"],
+    "effort": "Garde 1 à 2 répétitions en réserve avec une technique propre.",
+    "echauffement": [{ "id": "echauffement-dos", "duree": 180, "repos": 20 }],
+    "exercices": [
+      { "id": "rowing-unilateral", "series": 3, "reps": 10, "fourchette": "10 à 12 / côté", "repos": 50, "charge": "Sac chargé" },
+      { "id": "developpe-epaules", "series": 3, "reps": 10, "fourchette": "8 à 12 rép.", "repos": 60, "charge": "2 bouteilles 1,5 L" },
+      { "id": "oiseau-buste-penche", "series": 2, "reps": 12, "fourchette": "12 à 15 rép.", "repos": 45 },
+      { "id": "dead-bug", "series": 3, "reps": 8, "fourchette": "8 à 10 / côté", "repos": 45 }
+    ],
+    "retourAuCalme": [{ "id": "retour-calme", "duree": 120, "repos": 0 }]
+  },
+  "repas": {
+    "heure": "19:45",
+    "nom": "Semoule aux pois chiches, légumes poêlés et feta",
+    "tempsPreparation": 4,
+    "tempsCuisson": 10,
+    "calories": 610,
+    "proteines": 30,
+    "astuce": "Un bol et une poêle, zéro vaisselle inutile.",
+    "ingredients": [
+      { "nom": "Semoule de blé moyenne", "quantite": "60 g" },
+      { "nom": "Pois chiches cuits (égouttés)", "quantite": "160 g" },
+      { "nom": "Poêlée de légumes surgelés", "quantite": "200 g" },
+      { "nom": "Feta", "quantite": "80 g" }
+    ],
+    "etapes": [
+      "Fais revenir légumes surgelés et pois chiches 8 min à la poêle avec 1 c. à café d'huile d'olive et du curry.",
+      "Pendant que la poêle chauffe, fais gonfler la semoule 5 min dans un bol avec 100 ml d'eau bouillante couverte.",
+      "Sers la poêlée sur la semoule avec la feta émiettée."
+    ]
+  }
+}
+```
+
+### 2. Journée avec courses (Super U Arradon)
 
 ```json
 {
   "date": "2027-01-11",
   "lieu": "Arradon",
+  "typeJour": "arradon",
   "cours": [
-    {
-      "debut": "09:00",
-      "fin": "12:00",
-      "titre": "Français (Grammaire)",
-      "enseignant": "E. Verre",
-      "type": "CM"
-    }
-  ],
-  "trajets": [
-    {
-      "debut": "14:00",
-      "fin": "14:15",
-      "titre": "Bus Kicéo ligne 4 vers Super U Arradon",
-      "lieu": "Arrêt La Brèche"
-    }
+    { "debut": "09:00", "fin": "12:00", "titre": "Français (Grammaire)", "enseignant": "E. Verre", "type": "CM" }
   ],
   "courses": {
-    "debut": "14:15",
-    "fin": "14:55",
+    "debut": "14:30",
+    "fin": "15:10",
     "magasin": "Super U Arradon",
-    "arret": "Arrêt La Brèche (ligne 4)",
     "budgetMax": 50,
-    "note": "Plein de la semaine, sans viande, tient dans un grand sac.",
+    "note": "Dîners du lundi au jeudi, sans viande, tient dans un grand sac.",
     "articles": [
-      { "id": "oeufs-12", "nom": "Œufs plein air", "quantite": "Boîte de 12", "prix": 3.4, "rayon": "Frais et végétal" },
-      { "id": "tofu-ferme", "nom": "Tofu ferme nature", "quantite": "2 × 140 g", "prix": 3.15, "rayon": "Frais et végétal" }
+      { "id": "oeufs-6", "nom": "Œufs plein air", "quantite": "Boîte de 6", "prix": 2.3, "rayon": "Frais" },
+      { "id": "feta-150", "nom": "Feta AOP", "quantite": "150 g", "prix": 2.45, "rayon": "Frais" }
     ]
   },
-  "sport": {
-    "debut": "18:30",
-    "dureeEstimee": 30,
-    "caloriesEstimees": 170,
-    "titre": "Pectoraux, bras et abdos",
-    "groupes": ["Pectoraux", "Bras", "Abdos"],
-    "note": "+1 répétition par rapport à la semaine 1.",
-    "echauffement": [{ "id": "echauffement-epaules", "duree": 60, "repos": 15 }],
-    "exercices": [
-      { "id": "pompes", "series": 3, "reps": 10, "repos": 60 },
-      { "id": "dips-chaise", "series": 3, "reps": 11, "repos": 60 },
-      { "id": "crunchs", "series": 3, "reps": 16, "repos": 40 },
-      { "id": "gainage", "series": 3, "duree": 40, "repos": 45 }
-    ],
-    "retourAuCalme": [{ "id": "etirement-haut-corps", "duree": 60, "repos": 0 }]
-  },
+  "sport": null,
   "repas": {
-    "heure": "19:45",
-    "nom": "Dahl express de lentilles corail, épinards et œufs mollets",
-    "tempsPreparation": 5,
-    "tempsCuisson": 15,
-    "calories": 540,
-    "proteines": 34,
-    "note": "Simple à la casserole, zéro viande.",
+    "heure": "19:30",
+    "nom": "Omelette aux 3 œufs, salade et pain complet",
+    "tempsPreparation": 4,
+    "tempsCuisson": 6,
+    "calories": 520,
+    "proteines": 29,
     "ingredients": [
-      { "nom": "Lentilles corail sèches", "quantite": "80 g" },
-      { "nom": "Œufs", "quantite": "2 pièces" },
-      { "nom": "Épinards surgelés", "quantite": "150 g" }
+      { "nom": "Œufs", "quantite": "3 pièces" },
+      { "nom": "Pain complet", "quantite": "2 tranches (~70 g)" },
+      { "nom": "Salade verte", "quantite": "75 g" }
     ],
     "etapes": [
-      "Fais mijoter les lentilles 12 min avec 250 ml d'eau et un peu de curry.",
-      "Cuis les œufs 6 min à l'eau bouillante puis ajoute les épinards 3 min dans les lentilles."
+      "Bats les 3 œufs avec sel et poivre et cuis-les 5 min à la poêle.",
+      "Pendant la cuisson, assaisonne la salade et sers avec le pain complet."
     ]
   }
 }
 ```
 
-### Exemple 2 — Journée de repos sans courses (week-end à Pordic)
+### 3. Journée de repos à Arradon (cours + dîner, sans sport ni courses)
 
 ```json
 {
-  "date": "2027-01-17",
-  "lieu": "Pordic",
-  "cours": [],
-  "trajets": [],
+  "date": "2027-01-12",
+  "lieu": "Arradon",
+  "typeJour": "arradon",
+  "cours": [
+    { "debut": "08:15", "fin": "09:45", "titre": "EPS", "enseignant": "E. Le Goff", "type": "CM" }
+  ],
   "courses": null,
   "sport": null,
   "repas": {
     "heure": "19:30",
-    "nom": "Bol de légumes, tartines œufs durs et fromage frais",
-    "tempsPreparation": 5,
-    "tempsCuisson": 10,
-    "calories": 510,
-    "proteines": 31,
-    "note": "Dimanche de repos avant le retour à Arradon.",
+    "nom": "Wraps haricots rouges, crudités et fromage frais",
+    "tempsPreparation": 8,
+    "tempsCuisson": 2,
+    "calories": 540,
+    "proteines": 25,
     "ingredients": [
-      { "nom": "Œufs", "quantite": "2 pièces" },
-      { "nom": "Pain complet", "quantite": "2 tranches (~70 g)" },
-      { "nom": "Fromage frais", "quantite": "40 g" },
-      { "nom": "Légumes chauds ou soupe", "quantite": "1 bol" }
+      { "nom": "Tortillas de blé", "quantite": "2 pièces" },
+      { "nom": "Haricots rouges cuits", "quantite": "150 g" },
+      { "nom": "Fromage frais nature", "quantite": "80 g" }
     ],
     "etapes": [
-      "Cuis les œufs 9 min à l'eau bouillante puis écale-les.",
-      "Tartine le pain complet de fromage frais, ajoute les œufs et sers avec le bol chaud."
+      "Réchauffe les haricots rouges 2 min avec un peu de curry.",
+      "Tartine les tortillas de fromage frais, garnis et roule."
     ]
   }
 }
 ```
 
+### 4. Vendredi de retour à Pordic
+
+```json
+{
+  "date": "2027-01-15",
+  "lieu": "Arradon",
+  "typeJour": "retour-parents",
+  "noteJour": "Retour à Pordic après les cours — rien à prévoir ce soir.",
+  "cours": [
+    { "debut": "08:30", "fin": "10:00", "titre": "Mathématiques", "enseignant": "M. Piel", "type": "TD" }
+  ],
+  "courses": null,
+  "sport": null,
+  "repas": null
+}
+```
+
+### 5. Journée chez ses parents (week-end à Pordic)
+
+```json
+{
+  "date": "2027-01-16",
+  "lieu": "Pordic",
+  "typeJour": "chez-parents",
+  "noteJour": "Week-end à Pordic — rien à prévoir.",
+  "cours": [],
+  "courses": null,
+  "sport": null,
+  "repas": null
+}
+```
+
 ---
 
-## Bibliothèque d'exercices (`data/exercises.json`)
+## Routine quotidienne de Muse (6 h chaque matin)
 
-Haut du corps et abdos uniquement (zéro exercice de jambes), avec échauffements et retours au calme dédiés :
+### Bascule automatique après la première semaine
 
-- **Échauffement** : `echauffement-epaules`, `echauffement-dos-buste`
-- **Pectoraux** : `pompes`, `pompes-inclinees`, `pompes-declines`
-- **Bras** : `pompes-diamant`, `dips-chaise`, `curls-biceps`, `curls-marteau`, `extensions-triceps`
-- **Dos** : `rowing-sac`, `rowing-unilateral`, `superman`, `oiseau-buste-penche`
-- **Épaules** : `elevations-laterales`, `developpe-epaules`
-- **Abdos** : `gainage`, `gainage-lateral`, `crunchs`, `dead-bug`
-- **Retour au calme** : `etirement-haut-corps`, `etirement-dos-epaules`
+- Jusqu'au **dimanche 10 janvier 2027**, `isFirstWeekMode()` détecte que la date est `<= finSemaineLancement` (`2027-01-10`) et que `planning.json` contient la semaine : les boutons `Lun 4`…`Dim 10` et l'onglet `Semaine` s'affichent.
+- Dès le **lundi 11 janvier 2027** (ou dès que `planning.json` ne contient plus que 2 jours), la navigation semaine et l'onglet `Semaine` disparaissent **automatiquement**, remplacés par un sélecteur simple **Aujourd'hui / Demain**. Aucun code à modifier.
 
----
-
-## Routine quotidienne de Muse (à 6 h chaque matin, après la première semaine)
-
-À partir du **lundi 11 janvier 2027**, la navigation semaine se désactive toute seule et l'application affiche **Aujourd'hui** + **Demain**. Chaque matin à 6 h :
+### Ce que Muse fait chaque matin à 6 h
 
 1. Lire `data/planning.json` sur la branche `main`.
-2. Retirer de `jours[]` toutes les dates strictement antérieures à aujourd'hui (`date < aujourd'hui`).
-3. Vérifier la journée d'aujourd'hui (changements d'emploi du temps) et ajouter l'objet complet de **demain** (`aujourd'hui + 1 jour`) :
-   - cours réels sans inventer de salle ;
-   - repas du soir **sans viande**, avec `calories` et `proteines` estimées (rien pour le midi) ;
-   - séance de sport (soir ou matin, jamais le midi, sans exercices de jambes) avec `caloriesEstimees`, `echauffement` et `retourAuCalme` les jours d'entraînement, ou `null` les jours de repos ;
-   - courses Super U Arradon (arrêt La Brèche, 40–50 € max, 1 grand sac, sans viande) les jours de courses.
-4. Mettre à jour `misAJourLe`, valider le JSON, puis committer et pousser `data/planning.json` sur `main` : GitHub Pages republie automatiquement.
+2. Retirer de `jours[]` toutes les dates passées (`date < aujourd'hui`).
+3. Vérifier la journée d'aujourd'hui (changements d'emploi du temps, fatigue ou changement de lieu annoncé par Valentin) et ajouter l'objet complet de **demain** (`aujourd'hui + 1 jour`) :
+   - cours réels sans salle inventée, aucun transport ;
+   - dîner végétarien rapide (10–15 min) avec `calories` et `proteines` arrondies (uniquement les soirs à Arradon) ;
+   - 2 séances par semaine le soir à Arradon (jours non consécutifs, sans doublon de mouvement, sans jambes) ; vendredi soir et week-end à Pordic vides par défaut ;
+   - courses Super U Arradon (40–50 € max, 1 grand sac, cohérence stricte avec les dîners, sans viande).
+4. Actualiser `misAJourLe`, valider le JSON, puis committer et pousser `data/planning.json` sur `main`.
 
 ---
 
-## Tests locaux
+## Sources et licences des vidéos d'exercices
 
-```bash
-node --test
-```
+Toutes les vidéos locales sont encodées en MP4 H.264 (`<= 960 px`, 25 FPS, sans piste audio, `preload="none"`, **3,52 Mo au total**) et vérifiées visuellement en entier. Les exercices complémentaires utilisent le lecteur officiel `youtube-nocookie.com` chargé uniquement au clic.
+
+| Exercice | Format | Source | Licence |
+| --- | --- | --- | --- |
+| `echauffement-epaules` | MP4 local (`0,26 Mo`) | Mixkit #52118 | Mixkit Stock Video Free License |
+| `retour-calme` | MP4 local (`0,20 Mo`) | Mixkit #45761 | Mixkit Stock Video Free License |
+| `pompes` | MP4 local (`0,33 Mo`) | Mixkit #50761 | Mixkit Stock Video Free License |
+| `curls-biceps` | MP4 local (`0,63 Mo`) | Mixkit #1313 | Mixkit Stock Video Free License |
+| `developpe-epaules` | MP4 local (`0,47 Mo`) | Mixkit #42899 | Mixkit Stock Video Free License |
+| `gainage` | MP4 local (`0,41 Mo`) | Mixkit #36813 | Mixkit Stock Video Free License |
+| `crunchs` | MP4 local (`0,40 Mo`) | Mixkit #4591 | Mixkit Stock Video Free License |
+| `bird-dog` / `echauffement-dos` | MP4 local (`0,67 Mo`) | Mixkit #5574 | Mixkit Stock Video Free License |
+| `superman` | MP4 local (`0,15 Mo`) | Wikimedia Commons — US CDC (`Muscle Strengthening at Home - Superman.webm`) | Domaine public (US HHS/CDC) |
+| `dips-chaise` | Embed YouTube officiel (`0326dy_-CzM`) | LIVESTRONG — *How to Do Triceps Bench Dips* | Lecteur officiel YouTube |
+| `rowing-unilateral` | Embed YouTube officiel (`pYcpY20QaE8`) | ScottHermanFitness — *Dumbbell Bent-Over Row (Single-Arm)* | Lecteur officiel YouTube |
+| `oiseau-buste-penche` | Embed YouTube officiel (`ttvfGg9d76c`) | ScottHermanFitness — *Dumbbell Bent-Over Raise* | Lecteur officiel YouTube |
+| `elevations-laterales` | Embed YouTube officiel (`XPPfnSEATJA`) | NASM — *How to do a Dumbbell Lateral Raise* | Lecteur officiel YouTube |
+| `dead-bug` | Embed YouTube officiel (`g_BYB0R-4Ws`) | Children's Hospital Colorado — *Core Exercise: Dead Bug* | Lecteur officiel YouTube |
+
+---
+
+## Tests locaux, publication et cache
+
+- **Tests automatisés (Node.js intégré)** :
+  ```bash
+  node --test
+  ```
+- **Publication** : site 100 % statique servi directement depuis la branche `main` sur GitHub Pages (aucune étape de build).
+- **Cache du Service Worker (`sw.js`)** : `data/planning.json` et `data/exercises.json` utilisent une stratégie **réseau d'abord (`network-first`, `cache: 'no-store'`)** avec repli sur le cache hors ligne. Ainsi, dès que Muse pousse le planning du matin à 6 h, le nouveau planning s'affiche immédiatement au chargement avec réseau. En cas de mise à jour du code de l'interface, incrémenter le suffixe `v3` dans `sw.js`.
