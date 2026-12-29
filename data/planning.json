@@ -1,9 +1,7 @@
 {
-  "version": 6,
+  "version": 8,
   "misAJourLe": "2027-01-04T06:00:00+01:00",
   "debutApplication": "2027-01-04",
-  "finSemaineLancement": "2027-01-10",
-  "sportDebut": "2027-01-07",
   "jours": [
     {
       "date": "2027-01-04",
@@ -17,6 +15,7 @@
           "type": "CM"
         }
       ],
+      "sportRecommande": null,
       "courses": {
         "debut": "14:30",
         "fin": "15:15",
@@ -67,6 +66,16 @@
             "quantite": "1 barquette",
             "prix": 2.2,
             "rayon": "Fruits et légumes"
+          },
+          {
+            "id": "bananes",
+            "nom": "Bananes",
+            "marque": "Marque U",
+            "format": "4 pièces (~600 g)",
+            "quantite": "1 lot",
+            "prix": 1.45,
+            "rayon": "Fruits et légumes",
+            "usage": "petit-dejeuner"
           },
           {
             "id": "thon-naturel",
@@ -170,16 +179,6 @@
             "usage": "petit-dejeuner"
           },
           {
-            "id": "bananes",
-            "nom": "Bananes",
-            "marque": "Marque U",
-            "format": "4 pièces (~600 g)",
-            "quantite": "1 lot",
-            "prix": 1.45,
-            "rayon": "Fruits et légumes",
-            "usage": "petit-dejeuner"
-          },
-          {
             "id": "huile-olive",
             "nom": "Huile d'olive vierge extra",
             "marque": "Marque U",
@@ -226,10 +225,10 @@
           }
         ]
       },
-      "sport": null,
       "repas": {
         "heure": "19:30",
         "nom": "Pâtes aux lentilles corail et feta",
+        "description": "Pâtes complètes, lentilles corail, coulis de tomate et feta.",
         "tempsPreparation": 3,
         "tempsCuisson": 11,
         "calories": 560,
@@ -269,11 +268,12 @@
           "type": "TD"
         }
       ],
+      "sportRecommande": null,
       "courses": null,
-      "sport": null,
       "repas": {
         "heure": "19:30",
         "nom": "Wraps au thon, fromage frais et crudités",
+        "description": "Tortillas de blé, thon au naturel, fromage frais, salade, tomates cerises et maïs.",
         "decouverte": true,
         "tempsPreparation": 10,
         "tempsCuisson": 0,
@@ -313,11 +313,12 @@
           "enseignant": "D. Brégent et S. Lecerf"
         }
       ],
+      "sportRecommande": null,
       "courses": null,
-      "sport": null,
       "repas": {
         "heure": "19:30",
         "nom": "Wraps chauds à l'omelette, fromage frais et crudités",
+        "description": "Omelette 3 œufs aux herbes, tortillas, fromage frais, salade et tomates cerises.",
         "tempsPreparation": 4,
         "tempsCuisson": 6,
         "calories": 540,
@@ -362,30 +363,16 @@
           "enseignant": "E. Granger"
         }
       ],
-      "courses": null,
-      "sport": {
-        "debut": "18:45",
-        "dureeEstimee": 30,
-        "caloriesEstimees": 150,
-        "titre": "Haut du corps et abdos",
-        "groupes": ["Pectoraux", "Dos", "Biceps", "Abdos"],
-        "materiel": "Poids du corps · Sac chargé",
-        "echauffement": [
-          { "id": "echauffement-epaules", "duree": 120, "repos": 15 }
-        ],
-        "exercices": [
-          { "id": "pompes", "series": 4, "reps": 10, "fourchette": "8 à 10 rép.", "repos": 75 },
-          { "id": "bird-dog", "series": 3, "reps": 8, "fourchette": "8 / côté", "repos": 45 },
-          { "id": "curls-biceps", "series": 2, "reps": 12, "fourchette": "12 rép.", "repos": 50, "charge": "Sac chargé ou 2 bouteilles" },
-          { "id": "gainage", "series": 3, "duree": 30, "fourchette": "30 s", "repos": 45 }
-        ],
-        "retourAuCalme": [
-          { "id": "retour-calme", "duree": 120, "repos": 0 }
-        ]
+      "sportRecommande": {
+        "debut": "18:30",
+        "libelle": "Sport recommandé",
+        "detail": "À partir de 18 h 30"
       },
+      "courses": null,
       "repas": {
         "heure": "19:45",
         "nom": "Poêlée pois chiches, légumes, semoule et feta",
+        "description": "Pois chiches, légumes surgelés au curry doux, semoule et feta.",
         "tempsPreparation": 4,
         "tempsCuisson": 10,
         "calories": 610,
@@ -431,24 +418,24 @@
           "enseignant": "C. Thomas"
         }
       ],
+      "sportRecommande": null,
       "courses": null,
-      "sport": null,
       "repas": null
     },
     {
       "date": "2027-01-09",
       "typeJour": "chez-parents",
       "cours": [],
+      "sportRecommande": null,
       "courses": null,
-      "sport": null,
       "repas": null
     },
     {
       "date": "2027-01-10",
       "typeJour": "chez-parents",
       "cours": [],
+      "sportRecommande": null,
       "courses": null,
-      "sport": null,
       "repas": null
     }
   ]

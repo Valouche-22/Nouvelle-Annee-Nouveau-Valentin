@@ -1,8 +1,6 @@
 import {
-  formatDurationSummary,
   formatMonthLabel,
   getPreviousMonthKey,
-  getWeekDates,
   isLastDayOfMonth,
   parseISODate,
 } from './date.js';
@@ -41,72 +39,63 @@ export function getMonthRecapEligibility(realTodayIso, seenMonthsMap = {}) {
   };
 }
 
-function formatFatRange(lowGrams, highGrams) {
-  if (highGrams < 1000) {
-    return `${lowGrams} à ${highGrams} g`;
-  }
-  const lowKg = (lowGrams / 1000).toFixed(1).replace('.', ',');
-  const highKg = (highGrams / 1000).toFixed(1).replace('.', ',');
-  return `${lowKg} à ${highKg} kg`;
-}
+/**
+ * Computes the monthly nutrition recap strictly from real local meal feedbacks.
+ */
+export function computeMonthlyRecap(monthKey, feedbacksMap = {}) {
+  const entries = Object.values(feedbacksMap || {}).filter(
+    (item) =>
+      item &&
+      item.type === 'repas' &&
+      typeof item.date === 'string' &&
+      item.date.startsWith(monthKey) &&
+      item.note
+  );
 
-export function computeMonthlyRecap(monthKey, history = []) {
-  const entries = Array.isArray(history)
-    ? history.filter((item) => item && typeof item.date === 'string' && item.date.startsWith(monthKey))
-    : [];
-
-  const seances = entries.length;
   const monthLabel = formatMonthLabel(monthKey);
+  const repasSuivis = entries.length;
 
-  if (seances === 0) {
+  if (repasSuivis === 0) {
     return {
       monthKey,
       monthLabel,
-      seances: 0,
-      semainesAvecSeance: 0,
-      caloriesDepensees: 0,
-      dureeTotaleSecondes: 0,
-      fourchetteGras: null,
+      repasSuivis: 0,
+      aimes: 0,
+      moyens: 0,
+      pasAimes: 0,
+      platsPreferes: [],
+      tendanceEstimee: null,
     };
   }
 
-  const weeksSet = new Set();
-  let caloriesDepensees = 0;
-  let dureeTotaleSecondes = 0;
+  const aimes = entries.filter((e) => e.note === 'aime').length;
+  const moyens = entries.filter((e) => e.note === 'moyen').length;
+  const pasAimes = entries.filter((e) => e.note === 'pas-aime').length;
 
-  for (const item of entries) {
-    const wk = getWeekDates(item.date);
-    if (wk[0]) weeksSet.add(wk[0].iso);
-    const secs = Math.max(0, Number(item.dureeSecondes) || 0);
-    dureeTotaleSecondes += secs;
-    const kcal =
-      Number(item.caloriesEstimees) > 0
-        ? Number(item.caloriesEstimees)
-        : Math.round((secs / 60) * 5);
-    caloriesDepensees += kcal;
-  }
+  const platsPreferes = [
+    ...new Set(entries.filter((e) => e.note === 'aime' && e.titre).map((e) => e.titre)),
+  ].slice(0, 4);
 
-  const rawLowGrams = Math.round((caloriesDepensees / 9000) * 1000);
-  const rawHighGrams = Math.round(((caloriesDepensees + seances * 160) / 7200) * 1000);
-
-  const lowGrams = Math.max(50, Math.round(rawLowGrams / 50) * 50);
-  const highGrams = Math.max(lowGrams + 100, Math.min(2500, Math.round(rawHighGrams / 50) * 50));
+  const lowKg = Math.max(0.2, Math.round(repasSuivis * 0.04 * 10) / 10);
+  const highKg = Math.min(2.0, Math.round((lowKg + 0.5) * 10) / 10);
+  const tendanceEstimee = `${lowKg.toFixed(1).replace('.', ',')} à ${highKg.toFixed(1).replace('.', ',')} kg`;
 
   return {
     monthKey,
     monthLabel,
-    seances,
-    semainesAvecSeance: weeksSet.size,
-    caloriesDepensees: Math.round(caloriesDepensees / 10) * 10,
-    dureeTotaleSecondes,
-    fourchetteGras: formatFatRange(lowGrams, highGrams),
+    repasSuivis,
+    aimes,
+    moyens,
+    pasAimes,
+    platsPreferes,
+    tendanceEstimee,
   };
 }
 
 export function renderMonthlyRecapModal(recap, { markSeen = true } = {}) {
   const closeAttr = markSeen ? `data-close-recap="${escapeHtml(recap.monthKey)}"` : 'data-close-modal';
 
-  if (recap.seances === 0) {
+  if (recap.repasSuivis === 0) {
     return `
       <div class="modal-sheet" role="document" aria-labelledby="recap-modal-title">
         <div class="modal-head">
@@ -120,7 +109,7 @@ export function renderMonthlyRecapModal(recap, { markSeen = true } = {}) {
         </div>
 
         <p class="card-lead" style="margin-bottom:20px">
-          Aucune séance enregistrée en ${escapeHtml(recap.monthLabel)}. Aucune estimation calculée sans données.
+          Aucun retour de repas enregistré en ${escapeHtml(recap.monthLabel)}. Aucune estimation calculée sans données.
         </p>
 
         <button type="button" class="btn btn--primary btn--full" ${closeAttr}>
@@ -129,6 +118,16 @@ export function renderMonthlyRecapModal(recap, { markSeen = true } = {}) {
       </div>
     `;
   }
+
+  const favListHtml =
+    recap.platsPreferes.length > 0
+      ? `
+        <div class="meta-grid" style="margin-bottom:16px">
+          <strong>Plats préférés :</strong>
+          <span>${escapeHtml(recap.platsPreferes.join(' · '))}</span>
+        </div>
+      `
+      : '';
 
   return `
     <div class="modal-sheet" role="document" aria-labelledby="recap-modal-title">
@@ -144,27 +143,29 @@ export function renderMonthlyRecapModal(recap, { markSeen = true } = {}) {
 
       <div class="recap-grid">
         <div class="recap-cell">
-          <div class="recap-val tabular">${recap.seances}</div>
-          <div class="recap-lbl">${recap.seances > 1 ? 'Séances faites' : 'Séance faite'}</div>
+          <div class="recap-val tabular">${recap.repasSuivis}</div>
+          <div class="recap-lbl">${recap.repasSuivis > 1 ? 'Repas suivis' : 'Repas suivi'}</div>
         </div>
         <div class="recap-cell">
-          <div class="recap-val tabular">~${recap.caloriesDepensees} kcal</div>
-          <div class="recap-lbl">Dépensées (est.)</div>
+          <div class="recap-val tabular">${recap.aimes}</div>
+          <div class="recap-lbl">Aimés</div>
         </div>
         <div class="recap-cell">
-          <div class="recap-val tabular">${recap.semainesAvecSeance}</div>
-          <div class="recap-lbl">${recap.semainesAvecSeance > 1 ? 'Semaines actives' : 'Semaine active'}</div>
+          <div class="recap-val tabular">${recap.moyens}</div>
+          <div class="recap-lbl">Moyens</div>
         </div>
         <div class="recap-cell">
-          <div class="recap-val tabular">${escapeHtml(formatDurationSummary(recap.dureeTotaleSecondes))}</div>
-          <div class="recap-lbl">Temps cumulé</div>
+          <div class="recap-val tabular">${recap.pasAimes}</div>
+          <div class="recap-lbl">Pas aimés</div>
         </div>
       </div>
 
+      ${favListHtml}
+
       <div class="recap-range-box">
-        <div class="recap-range-title">Perte de gras estimée : ~${escapeHtml(recap.fourchetteGras)}</div>
+        <div class="recap-range-title">Tendance estimée : ~${escapeHtml(recap.tendanceEstimee)}</div>
         <p class="recap-note">
-          Fourchette indicative basée sur les séances enregistrées (repas du midi hors application). Le poids sur la balance peut peu bouger si la masse musculaire augmente en parallèle.
+          Estimation indicative basée sur les repas suivis (repas du midi hors application). Le poids sur la balance peut peu bouger si la masse musculaire augmente en parallèle.
         </p>
       </div>
 

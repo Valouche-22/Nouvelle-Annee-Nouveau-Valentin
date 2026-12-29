@@ -1,11 +1,5 @@
-import { getWeekDates } from './date.js';
-
 const KEYS = {
-  sound: 'valentin.workoutSound',
-  history: 'valentin.workoutHistory',
-  pausedWorkout: 'valentin.pausedWorkout',
   seenRecaps: 'valentin.seenMonthlyRecaps',
-  favorites: 'valentin.favoriteExercises',
   feedbacks: 'valentin.feedbacks',
   groceryPrefix: 'valentin.groceries.',
 };
@@ -51,28 +45,9 @@ function readJson(key, fallback) {
   }
 }
 
-export function isSoundEnabled() {
-  return readRaw(KEYS.sound) !== 'off';
-}
-
-export function setSoundEnabled(enabled) {
-  writeRaw(KEYS.sound, enabled ? 'on' : 'off');
-}
-
-export function getFavoriteExercises() {
-  const list = readJson(KEYS.favorites, []);
-  return new Set(Array.isArray(list) ? list.filter((x) => typeof x === 'string') : []);
-}
-
-export function toggleFavoriteExercise(exerciseId) {
-  if (!exerciseId) return getFavoriteExercises();
-  const favs = getFavoriteExercises();
-  if (favs.has(exerciseId)) favs.delete(exerciseId);
-  else favs.add(exerciseId);
-  writeRaw(KEYS.favorites, JSON.stringify([...favs]));
-  return favs;
-}
-
+/* ==========================================================================
+   Grocery Checkboxes
+   ========================================================================== */
 export function getGroceryChecks(dateIso) {
   if (!dateIso) return {};
   const data = readJson(`${KEYS.groceryPrefix}${dateIso}`, {});
@@ -96,63 +71,9 @@ export function clearGroceryChecks(dateIso) {
   removeRaw(`${KEYS.groceryPrefix}${dateIso}`);
 }
 
-export function getWorkoutHistory() {
-  const list = readJson(KEYS.history, []);
-  if (!Array.isArray(list)) return [];
-  return list
-    .filter((item) => item && typeof item.date === 'string')
-    .sort((a, b) => (b.termineLe || b.date).localeCompare(a.termineLe || a.date));
-}
-
-export function saveWorkoutSession(entry) {
-  if (!entry || !entry.date) return getWorkoutHistory();
-  const list = getWorkoutHistory();
-  const record = {
-    id: `${entry.date}-${Date.now()}`,
-    date: entry.date,
-    titre: entry.titre || 'Séance',
-    groupes: Array.isArray(entry.groupes) ? entry.groupes : [],
-    dureeSecondes: Math.max(0, Math.round(Number(entry.dureeSecondes) || 0)),
-    exercicesFaits: Number(entry.exercicesFaits) || 0,
-    exercicesTotal: Number(entry.exercicesTotal) || 0,
-    caloriesEstimees: Math.max(0, Math.round(Number(entry.caloriesEstimees) || 0)),
-    termineLe: entry.termineLe || new Date().toISOString(),
-  };
-
-  const existingIdx = list.findIndex(
-    (item) => item.date === record.date && item.titre === record.titre
-  );
-  if (existingIdx >= 0) {
-    list[existingIdx] = record;
-  } else {
-    list.unshift(record);
-  }
-
-  writeRaw(KEYS.history, JSON.stringify(list.slice(0, 180)));
-  return getWorkoutHistory();
-}
-
-export function isWorkoutDoneOnDate(dateIso) {
-  if (!dateIso) return false;
-  return getWorkoutHistory().some((item) => item.date === dateIso);
-}
-
-export function getPausedWorkout(dateIso = null) {
-  const saved = readJson(KEYS.pausedWorkout, null);
-  if (!saved || typeof saved !== 'object' || !saved.date) return null;
-  if (dateIso && saved.date !== dateIso) return null;
-  return saved;
-}
-
-export function savePausedWorkout(snapshot) {
-  if (!snapshot || !snapshot.date) return;
-  writeRaw(KEYS.pausedWorkout, JSON.stringify(snapshot));
-}
-
-export function clearPausedWorkout() {
-  removeRaw(KEYS.pausedWorkout);
-}
-
+/* ==========================================================================
+   Monthly Recap Seen Flags
+   ========================================================================== */
 export function getSeenMonthlyRecaps() {
   const data = readJson(KEYS.seenRecaps, {});
   return data && typeof data === 'object' ? data : {};
@@ -165,39 +86,11 @@ export function markMonthlyRecapSeen(monthKey) {
   writeRaw(KEYS.seenRecaps, JSON.stringify(current));
 }
 
-export function computeWeeklyStats(referenceIso, history = getWorkoutHistory()) {
-  const weekDates = getWeekDates(referenceIso);
-  const doneDateSet = new Set(history.map((item) => item.date));
-
-  const days = weekDates.map((d) => ({
-    ...d,
-    done: doneDateSet.has(d.iso),
-    isToday: d.iso === referenceIso,
-  }));
-
-  const countThisWeek = days.filter((d) => d.done).length;
-  const totalSessions = history.length;
-  const totalCaloriesEstimees = history.reduce((sum, entry) => {
-    const kcal =
-      Number(entry.caloriesEstimees) > 0
-        ? Number(entry.caloriesEstimees)
-        : Math.round(((Number(entry.dureeSecondes) || 0) / 60) * 5.2);
-    return sum + kcal;
-  }, 0);
-
-  return {
-    days,
-    countThisWeek,
-    totalSessions,
-    totalCaloriesEstimees,
-  };
-}
-
 /* ==========================================================================
-   Feedbacks (7.6 — Repas aimé/moyen/pas aimé, Séance trop facile/bien/trop dur)
+   Meal Feedbacks (Aimé / Moyen / Pas aimé + optional comment + Muse export)
    ========================================================================== */
-export function feedbackKey(type, dateIso) {
-  return `${type}:${dateIso}`;
+export function feedbackKey(dateIso) {
+  return `repas:${dateIso}`;
 }
 
 export function getAllFeedbacks() {
@@ -205,16 +98,16 @@ export function getAllFeedbacks() {
   return data && typeof data === 'object' ? data : {};
 }
 
-export function getFeedback(type, dateIso) {
-  if (!type || !dateIso) return null;
+export function getMealFeedback(dateIso) {
+  if (!dateIso) return null;
   const all = getAllFeedbacks();
-  return all[feedbackKey(type, dateIso)] || null;
+  return all[feedbackKey(dateIso)] || null;
 }
 
-export function saveFeedback({ type, date, titre, note, commentaire }) {
-  if (!type || !date) return null;
+export function saveMealFeedback({ date, titre, note, commentaire }) {
+  if (!date) return null;
   const all = getAllFeedbacks();
-  const key = feedbackKey(type, date);
+  const key = feedbackKey(date);
   const existing = all[key] || null;
 
   const cleanNote = note !== undefined ? note : existing?.note || '';
@@ -222,7 +115,7 @@ export function saveFeedback({ type, date, titre, note, commentaire }) {
     commentaire !== undefined
       ? String(commentaire).trim().slice(0, 240)
       : existing?.commentaire || '';
-  const cleanTitre = titre || existing?.titre || (type === 'sport' ? 'Séance' : 'Dîner');
+  const cleanTitre = titre || existing?.titre || 'Dîner';
 
   const signature = `${cleanNote}|${cleanComment}`;
   const unchangedSinceSend = Boolean(
@@ -231,7 +124,7 @@ export function saveFeedback({ type, date, titre, note, commentaire }) {
 
   const entry = {
     key,
-    type,
+    type: 'repas',
     date,
     titre: cleanTitre,
     note: cleanNote,
@@ -249,8 +142,8 @@ export function saveFeedback({ type, date, titre, note, commentaire }) {
 export function getUnsentFeedbacks() {
   const all = getAllFeedbacks();
   return Object.values(all)
-    .filter((entry) => entry && entry.note && !entry.sentAt)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type));
+    .filter((entry) => entry && entry.type === 'repas' && entry.note && !entry.sentAt)
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function markFeedbacksSent(keys) {

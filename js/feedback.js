@@ -1,5 +1,5 @@
 import { formatDayTitle } from './date.js';
-import { getFeedback, getUnsentFeedbacks, markFeedbacksSent } from './store.js';
+import { getMealFeedback, getUnsentFeedbacks, markFeedbacksSent } from './store.js';
 import { escapeHtml } from './ui.js';
 
 export const MEAL_RATINGS = [
@@ -8,33 +8,24 @@ export const MEAL_RATINGS = [
   { value: 'pas-aime', label: 'Pas aimé', text: 'pas aimé', tone: 'low' },
 ];
 
-export const SPORT_RATINGS = [
-  { value: 'trop-facile', label: 'Trop facile', text: 'trop facile', tone: 'mid' },
-  { value: 'bien', label: 'Bien', text: 'bien', tone: '' },
-  { value: 'trop-dur', label: 'Trop dur', text: 'trop dur', tone: 'low' },
-];
-
-function ratingText(type, value) {
-  const list = type === 'sport' ? SPORT_RATINGS : MEAL_RATINGS;
-  const found = list.find((r) => r.value === value);
+function ratingText(value) {
+  const found = MEAL_RATINGS.find((r) => r.value === value);
   return found ? found.text : value;
 }
 
 /**
- * Formats a single feedback entry into a short, readable French line for Muse.
- * Example: "Repas du lundi 4 janvier — Wraps au thon : j'ai aimé. Commentaire : super bon"
+ * Formats a single meal feedback entry into a short French line for Muse.
+ * Example: "Repas du mardi 5 janvier — Wraps au thon : j'ai aimé. Commentaire : super bon"
  */
 export function formatFeedbackLine(entry) {
   if (!entry || !entry.date || !entry.note) return '';
   const dayLabel = formatDayTitle(entry.date).toLowerCase();
-  const prefix = entry.type === 'sport' ? 'Séance du' : 'Repas du';
-  const noteStr = ratingText(entry.type, entry.note);
-  const base = `${prefix} ${dayLabel} — ${entry.titre} : ${noteStr}.`;
+  const base = `Repas du ${dayLabel} — ${entry.titre} : ${ratingText(entry.note)}.`;
   return entry.commentaire ? `${base} Commentaire : ${entry.commentaire}` : base;
 }
 
 /**
- * Formats multiple feedback entries into one clean grouped message without duplicates.
+ * Formats multiple feedback entries into one grouped message without duplicates.
  */
 export function buildFeedbackExportText(entries) {
   const seen = new Set();
@@ -65,7 +56,6 @@ export async function sendFeedbacksToMuse(entries) {
 
   const text = buildFeedbackExportText(valid);
 
-  // 1. Native mobile share sheet
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
       await navigator.share({ text });
@@ -75,11 +65,9 @@ export async function sendFeedbacksToMuse(entries) {
       if (err && err.name === 'AbortError') {
         return { ok: false, cancelled: true };
       }
-      // Fall through to clipboard copy if share fails for non-abort reasons
     }
   }
 
-  // 2. Clipboard copy fallback
   let copied = false;
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     try {
@@ -111,19 +99,12 @@ export async function sendFeedbacksToMuse(entries) {
 }
 
 /**
- * Renders the discreet, optional feedback block for a meal or a workout.
+ * Renders the discreet, optional meal feedback block (Aimé / Moyen / Pas aimé + Envoyer à Muse).
  */
-export function renderFeedbackBlock({ type, date, titre }) {
-  if (!type || !date) return '';
-  const ratings = type === 'sport' ? SPORT_RATINGS : MEAL_RATINGS;
-  const saved = getFeedback(type, date);
+export function renderMealFeedbackBlock({ date, titre }) {
+  if (!date) return '';
+  const saved = getMealFeedback(date);
   const unsent = getUnsentFeedbacks();
-
-  const heading = type === 'sport' ? 'Ressenti de la séance' : 'Ton avis sur ce repas';
-  const placeholder =
-    type === 'sport'
-      ? 'Commentaire optionnel (exercice, fatigue, charge…)'
-      : "Ce que j'ai aimé / pas aimé (optionnel)";
 
   const statusHtml = saved?.sentAt
     ? '<span class="feedback-status">Envoyé à Muse</span>'
@@ -131,25 +112,22 @@ export function renderFeedbackBlock({ type, date, titre }) {
       ? '<span class="feedback-status">Enregistré</span>'
       : '';
 
-  const buttonsHtml = ratings
-    .map((r) => {
-      const active = saved?.note === r.value;
-      const toneClass = r.tone ? `feedback-rate-btn--${r.tone}` : '';
-      return `
-        <button
-          type="button"
-          class="feedback-rate-btn ${toneClass}"
-          data-feedback-rate="${escapeHtml(r.value)}"
-          data-feedback-type="${escapeHtml(type)}"
-          data-feedback-date="${escapeHtml(date)}"
-          data-feedback-titre="${escapeHtml(titre || '')}"
-          aria-pressed="${active ? 'true' : 'false'}"
-        >
-          ${escapeHtml(r.label)}
-        </button>
-      `;
-    })
-    .join('');
+  const buttonsHtml = MEAL_RATINGS.map((r) => {
+    const active = saved?.note === r.value;
+    const toneClass = r.tone ? `feedback-rate-btn--${r.tone}` : '';
+    return `
+      <button
+        type="button"
+        class="feedback-rate-btn ${toneClass}"
+        data-feedback-rate="${escapeHtml(r.value)}"
+        data-feedback-date="${escapeHtml(date)}"
+        data-feedback-titre="${escapeHtml(titre || '')}"
+        aria-pressed="${active ? 'true' : 'false'}"
+      >
+        ${escapeHtml(r.label)}
+      </button>
+    `;
+  }).join('');
 
   const hasNote = Boolean(saved?.note);
   const unsentCount = unsent.length;
@@ -185,13 +163,13 @@ export function renderFeedbackBlock({ type, date, titre }) {
   }
 
   return `
-    <section class="feedback-card" data-feedback-box="${escapeHtml(`${type}:${date}`)}" aria-label="${escapeHtml(heading)}">
+    <section class="feedback-card" data-feedback-box="${escapeHtml(date)}" aria-label="Ton avis sur ce repas">
       <div class="feedback-head">
-        <h3 class="feedback-title">${escapeHtml(heading)}</h3>
+        <h3 class="feedback-title">Ton avis sur ce repas</h3>
         ${statusHtml}
       </div>
 
-      <div class="feedback-rating-row" role="group" aria-label="${escapeHtml(heading)}">
+      <div class="feedback-rating-row" role="group" aria-label="Noter ce repas">
         ${buttonsHtml}
       </div>
 
@@ -199,13 +177,12 @@ export function renderFeedbackBlock({ type, date, titre }) {
         type="text"
         class="feedback-input"
         maxlength="240"
-        placeholder="${escapeHtml(placeholder)}"
+        placeholder="Ce que j'ai aimé / pas aimé (optionnel)"
         value="${escapeHtml(saved?.commentaire || '')}"
         data-feedback-comment
-        data-feedback-type="${escapeHtml(type)}"
         data-feedback-date="${escapeHtml(date)}"
         data-feedback-titre="${escapeHtml(titre || '')}"
-        aria-label="${escapeHtml(placeholder)}"
+        aria-label="Ce que j'ai aimé / pas aimé"
       />
 
       ${actionsHtml}

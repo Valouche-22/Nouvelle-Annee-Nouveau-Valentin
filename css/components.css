@@ -1389,6 +1389,20 @@ button.line-row:hover {
   opacity: 0.84;
 }
 
+.recipe-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recipe-date-label {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--ink-secondary);
+}
+
 .recipe-subhead {
   font-family: var(--font-display);
   font-size: 1.0625rem;

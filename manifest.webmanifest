@@ -1,7 +1,7 @@
 {
   "name": "Mon programme",
   "short_name": "Programme",
-  "description": "Cours, séances haut du corps, médiathèque d'exercices, dîners rapides et courses.",
+  "description": "Rééquilibrage alimentaire au quotidien : journée, repas du soir, planning et courses.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

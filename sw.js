@@ -1,6 +1,6 @@
-const CACHE_NAME = 'mon-programme-shell-v6';
-const DATA_CACHE = 'mon-programme-data-v6';
-const MEDIA_CACHE = 'mon-programme-media-v6';
+const CACHE_NAME = 'mon-programme-shell-v8';
+const DATA_CACHE = 'mon-programme-data-v8';
+const ASSET_CACHE = 'mon-programme-assets-v8';
 
 const APP_SHELL = [
   './',
@@ -11,20 +11,15 @@ const APP_SHELL = [
   './css/base.css',
   './css/layout.css',
   './css/components.css',
-  './css/workout.css',
   './js/app.js',
   './js/data.js',
   './js/date.js',
   './js/feedback.js',
   './js/groceries.js',
-  './js/history.js',
-  './js/library.js',
   './js/meal.js',
-  './js/media.js',
   './js/recap.js',
   './js/store.js',
   './js/ui.js',
-  './js/workout.js',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',
   './assets/fonts/manrope-700-normal-latin.woff2',
@@ -45,7 +40,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  const keep = new Set([CACHE_NAME, DATA_CACHE, MEDIA_CACHE]);
+  const keep = new Set([CACHE_NAME, DATA_CACHE, ASSET_CACHE]);
   event.waitUntil(
     caches
       .keys()
@@ -104,23 +99,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Always prefer fresh network data for daily planning & 120-exercise database
-  if (
-    url.pathname.endsWith('/data/planning.json') ||
-    url.pathname.endsWith('/data/exercises.json')
-  ) {
+  // Always prefer fresh network data for daily planning updates by Muse
+  if (url.pathname.endsWith('/data/planning.json')) {
     event.respondWith(networkFirst(request, DATA_CACHE));
     return;
   }
 
-  // Aggressive cache for stable posters, videos (non-range), and self-hosted fonts
+  // Cache-first for stable self-hosted fonts & icons
   if (
-    url.pathname.includes('/assets/videos/') ||
-    url.pathname.includes('/assets/images/') ||
-    url.pathname.includes('/assets/fonts/')
+    url.pathname.includes('/assets/fonts/') ||
+    url.pathname.includes('/assets/icons/')
   ) {
-    if (request.headers.has('range')) return;
-    event.respondWith(cacheFirst(request, MEDIA_CACHE));
+    event.respondWith(cacheFirst(request, ASSET_CACHE));
     return;
   }
 

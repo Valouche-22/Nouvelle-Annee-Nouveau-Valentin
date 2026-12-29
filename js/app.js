@@ -1,40 +1,27 @@
 import {
   buildTimeline,
-  computeGroceryTotals,
   dayHasCourses,
-  DEFAULT_SPORT_START,
+  dayHasSportSlot,
   fetchAppData,
+  getActiveGrocerySource,
   getDayByDate,
   getDefaultDisplayDate,
-  getEffectiveSport,
-  getLaunchBounds,
-  getLaunchWeekDays,
-  isFirstWeekMode,
+  getWeekDays,
 } from './data.js';
 import {
-  addDays,
   formatDayTitle,
   formatHourFr,
-  formatPrice,
   getNowMinutes,
   parseISODate,
   toLocalISODate,
 } from './date.js';
-import { renderFeedbackBlock, sendFeedbacksToMuse } from './feedback.js';
+import { renderMealFeedbackBlock, sendFeedbacksToMuse } from './feedback.js';
 import { renderGroceriesSection, updateGroceriesSummaryUI } from './groceries.js';
-import { renderDiscreetHistorySection } from './history.js';
 import {
-  renderExerciseDetailModal,
-  renderLibraryResultsHtml,
-  renderLibraryView,
-} from './library.js';
-import { renderHomeMealCard, renderRepasDetail } from './meal.js';
-import {
-  handleVideoControlClick,
-  mountYouTubeEmbed,
-  pauseAllVideos,
-  playVideoSafely,
-} from './media.js';
+  renderPlanningMealCard,
+  renderRecipeScreen,
+  renderTodayMealHero,
+} from './meal.js';
 import {
   computeMonthlyRecap,
   getMonthRecapEligibility,
@@ -42,137 +29,63 @@ import {
 } from './recap.js';
 import {
   clearGroceryChecks,
-  clearPausedWorkout,
   getAllFeedbacks,
-  getFavoriteExercises,
   getGroceryChecks,
-  getPausedWorkout,
   getSeenMonthlyRecaps,
   getUnsentFeedbacks,
-  getWorkoutHistory,
-  isWorkoutDoneOnDate,
   markMonthlyRecapSeen,
-  saveFeedback,
+  saveMealFeedback,
   setGroceryCheck,
-  toggleFavoriteExercise,
 } from './store.js';
 import { escapeHtml, ICONS } from './ui.js';
-import { createWorkoutPlayer, renderSportSessionSubView } from './workout.js';
 
 const viewRoot = document.getElementById('view-root');
 const desktopNav = document.getElementById('desktop-nav');
 const mobileNav = document.getElementById('mobile-nav');
 const statusBar = document.getElementById('status-bar');
-const workoutOverlay = document.getElementById('workout-overlay');
-const modalOverlay = document.getElementById('modal-overlay');
 const toastEl = document.getElementById('app-toast');
+const modalOverlay = document.getElementById('modal-overlay');
 
-let toastTimer = null;
+const params = new URLSearchParams(window.location.search);
+const todayOverride =
+  params.get('today') && parseISODate(params.get('today')) ? params.get('today') : null;
+const testRecap = params.get('recap') === '1';
 
-function readQueryParam(name) {
-  return new URLSearchParams(window.location.search).get(name);
-}
-
-function readQueryDate(name) {
-  const raw = readQueryParam(name);
-  return raw && parseISODate(raw) ? raw : null;
-}
-
-/**
- * Static-safe hash deep-linking:
- *   #accueil/2027-01-04
- *   #sport/2027-01-07
- *   #sport/2027-01-07/exercices
- *   #repas/2027-01-04
- */
-export function parseAppHash(hashStr) {
-  const cleaned = String(hashStr || '').replace(/^#\/?/, '').trim();
-  if (!cleaned) return {};
-  const parts = cleaned.split('/').filter(Boolean);
-  const tabMap = { accueil: 'home', home: 'home', sport: 'sport', repas: 'food', food: 'food' };
-  const out = {};
-  if (parts[0] && tabMap[parts[0].toLowerCase()]) {
-    out.tab = tabMap[parts[0].toLowerCase()];
+function parseAppHash(hashStr) {
+  const clean = (hashStr || '').replace(/^#\/?/, '').trim();
+  if (!clean) return {};
+  const parts = clean.split('/').filter(Boolean);
+  const rawTab = parts[0];
+  if (rawTab === 'aujourdhui') return { tab: 'today' };
+  if (rawTab === 'planning') {
+    const date = parts[1] && parseISODate(parts[1]) ? parts[1] : null;
+    return { tab: 'planning', date };
   }
-  for (const p of parts.slice(1)) {
-    if (parseISODate(p)) out.date = p;
-    else if (p === 'exercices' || p === 'library') out.sportSub = 'library';
-    else if (p === 'seance' || p === 'session') out.sportSub = 'session';
+  if (rawTab === 'courses') return { tab: 'courses' };
+  if (rawTab === 'recette') {
+    const date = parts[1] && parseISODate(parts[1]) ? parts[1] : null;
+    return { recipeDate: date };
   }
-  return out;
-}
-
-function buildAppHash({ tab, date, sportSub }) {
-  const slug = tab === 'sport' ? 'sport' : tab === 'food' ? 'repas' : 'accueil';
-  const segments = [slug];
-  if (date) segments.push(date);
-  if (tab === 'sport' && sportSub === 'library') segments.push('exercices');
-  return `#${segments.join('/')}`;
+  return {};
 }
 
 const initialHash = parseAppHash(window.location.hash);
 
 const appState = {
-  tab: initialHash.tab || 'home', // Strictly 3 tabs: 'home' | 'sport' | 'food'
-  sportSub: initialHash.sportSub || 'session', // 'session' | 'library'
-  dayOffset: 0, // 0 = today, 1 = tomorrow (automatically active after 10 Jan)
+  tab: initialHash.tab || 'today',
+  planningDate: initialHash.date || null,
+  recipeDate: initialHash.recipeDate || null,
+  recipeReturnTab: initialHash.tab || 'today',
   planning: null,
-  catalog: { map: new Map(), list: [], strengthList: [], mobilityList: [], groupCounts: { Tous: 0 } },
   error: null,
-  selectedDate: initialHash.date || null,
-  simulatedToday: readQueryDate('today'),
-  initialQueryDate: readQueryDate('date'),
-  testRecap: readQueryParam('recap') === 'test',
-  libFilters: {
-    query: '',
-    group: 'Tous',
-    equipment: 'Tous',
-    level: 'Tous',
-    moveType: 'Tous',
-    onlyFavorites: false,
-  },
+  offline: typeof navigator !== 'undefined' ? !navigator.onLine : false,
   confirmGroceryResetDate: null,
-  activeWorkoutDay: null,
-  activeWorkoutSport: null,
-  offline: !navigator.onLine,
+  todayOverride,
+  testRecap,
   recapChecked: false,
 };
 
-function getRealToday() {
-  return appState.simulatedToday || toLocalISODate();
-}
-
-function getBaseTodayDate() {
-  return getDefaultDisplayDate(appState.planning, getRealToday());
-}
-
-function getSportStartDate() {
-  return appState.planning?.sportDebut || DEFAULT_SPORT_START;
-}
-
-function getActiveDisplayDate() {
-  const realToday = getRealToday();
-  const baseToday = getBaseTodayDate();
-
-  if (isFirstWeekMode(appState.planning, realToday)) {
-    return appState.selectedDate || baseToday;
-  }
-  return appState.dayOffset === 1 ? addDays(baseToday, 1) : baseToday;
-}
-
-function syncUrlHash() {
-  if (typeof history === 'undefined' || !appState.planning) return;
-  const nextHash = buildAppHash({
-    tab: appState.tab,
-    date: getActiveDisplayDate(),
-    sportSub: appState.sportSub,
-  });
-  if (window.location.hash !== nextHash) {
-    try {
-      history.replaceState(null, '', `${window.location.pathname}${window.location.search}${nextHash}`);
-    } catch {}
-  }
-}
+let toastTimer = null;
 
 function showToast(message) {
   if (!toastEl || !message) return;
@@ -181,46 +94,65 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastEl.hidden = true;
-  }, 2400);
+  }, 2600);
 }
 
-function renderStatusBar() {
-  if (!appState.offline) {
-    statusBar.hidden = true;
-    statusBar.innerHTML = '';
-    return;
+function getRealToday() {
+  return appState.todayOverride || toLocalISODate(new Date());
+}
+
+function getTodayDisplayDate() {
+  return getDefaultDisplayDate(appState.planning, getRealToday());
+}
+
+function getPlanningDisplayDate() {
+  if (appState.planningDate && getDayByDate(appState.planning, appState.planningDate)) {
+    return appState.planningDate;
   }
-  statusBar.hidden = false;
-  statusBar.innerHTML = `
-    <div class="status-bar-inner">
-      Mode hors ligne — dernière version enregistrée affichée.
-    </div>
-  `;
+  return getTodayDisplayDate();
 }
 
-/**
- * Strictly 3 navigation items: Accueil, Sport, Repas. Zero logo, zero Semaine tab.
- */
+function syncUrlHash() {
+  let targetHash = '#aujourdhui';
+  if (appState.recipeDate) {
+    targetHash = `#recette/${appState.recipeDate}`;
+  } else if (appState.tab === 'planning') {
+    const pDate = getPlanningDisplayDate();
+    targetHash = pDate ? `#planning/${pDate}` : '#planning';
+  } else if (appState.tab === 'courses') {
+    targetHash = '#courses';
+  }
+  if (window.location.hash !== targetHash) {
+    try {
+      history.replaceState(null, '', targetHash);
+    } catch {}
+  }
+}
+
+/* ==========================================================================
+   Navigation (3 tabs ONLY: Aujourd'hui / Planning / Courses)
+   ========================================================================== */
 function renderNavigation() {
-  const tabs = [
-    { id: 'home', label: 'Accueil', icon: ICONS.home },
-    { id: 'sport', label: 'Sport', icon: ICONS.sport },
-    { id: 'food', label: 'Repas', icon: ICONS.food },
+  const activeTab = appState.recipeDate ? appState.recipeReturnTab : appState.tab;
+  const items = [
+    { id: 'today', label: "Aujourd'hui", icon: ICONS.today },
+    { id: 'planning', label: 'Planning', icon: ICONS.planning },
+    { id: 'courses', label: 'Courses', icon: ICONS.courses },
   ];
 
   desktopNav.innerHTML = `
     <div class="desktop-nav-inner">
-      ${tabs
+      ${items
         .map(
-          (t) => `
+          (item) => `
             <button
               type="button"
               class="nav-pill"
-              data-nav="${t.id}"
-              ${appState.tab === t.id ? 'aria-current="page"' : ''}
+              data-nav="${item.id}"
+              aria-current="${activeTab === item.id ? 'page' : 'false'}"
             >
-              ${t.icon}
-              <span>${t.label}</span>
+              ${item.icon}
+              <span>${escapeHtml(item.label)}</span>
             </button>
           `
         )
@@ -228,503 +160,340 @@ function renderNavigation() {
     </div>
   `;
 
-  mobileNav.innerHTML = tabs
+  mobileNav.innerHTML = items
     .map(
-      (t) => `
+      (item) => `
         <button
           type="button"
           class="mobile-nav-btn"
-          data-nav="${t.id}"
-          ${appState.tab === t.id ? 'aria-current="page"' : ''}
+          data-nav="${item.id}"
+          aria-current="${activeTab === item.id ? 'page' : 'false'}"
         >
-          ${t.icon}
-          <span>${t.label}</span>
+          ${item.icon}
+          <span>${escapeHtml(item.label)}</span>
         </button>
       `
     )
     .join('');
 }
 
-/**
- * Unified top Date + discreet Day Selector shared across ALL THREE tabs.
- * Date is ALWAYS the very first visible element, displayed ONCE, with zero badges before it.
- */
-function renderTopDateAndSelector(selectedIso) {
-  const realToday = getRealToday();
-  const { debut } = getLaunchBounds(appState.planning);
-  const firstWeek = isFirstWeekMode(appState.planning, realToday);
-
-  const showReturnToday =
-    firstWeek &&
-    realToday >= debut &&
-    selectedIso !== realToday &&
-    Boolean(getDayByDate(appState.planning, realToday));
-
-  let selectorHtml = '';
-  if (firstWeek) {
-    const days = getLaunchWeekDays(appState.planning);
-    if (days.length > 0) {
-      selectorHtml = `
-        <nav class="week-switcher" aria-label="Jours de la première semaine">
-          ${days
-            .map((d) => {
-              const isSelected = d.date === selectedIso;
-              const isRealToday = d.date === realToday;
-              return `
-                <button
-                  type="button"
-                  class="week-switch-btn ${isSelected ? 'is-selected' : ''} ${isRealToday ? 'is-today' : ''}"
-                  data-select-week-day="${escapeHtml(d.date)}"
-                  aria-pressed="${isSelected ? 'true' : 'false'}"
-                  aria-label="${escapeHtml(formatDayTitle(d.date))}"
-                >
-                  <span class="week-switch-day">${escapeHtml(d.shortDay)}</span>
-                  <span class="week-switch-num tabular">${d.dayNum}</span>
-                  <span class="week-switch-dots" aria-hidden="true">
-                    ${d.hasSport ? '<span class="week-dot week-dot--sport"></span>' : ''}
-                    ${d.hasCourses ? '<span class="week-dot week-dot--courses"></span>' : ''}
-                  </span>
-                </button>
-              `;
-            })
-            .join('')}
-        </nav>
-      `;
-    }
+function renderStatusBar() {
+  if (appState.offline) {
+    statusBar.hidden = false;
+    statusBar.innerHTML = `<div class="status-bar-inner">Mode hors ligne · données enregistrées</div>`;
   } else {
-    selectorHtml = `
-      <div class="segmented" role="group" aria-label="Choisir aujourd'hui ou demain">
-        <button
-          type="button"
-          class="segmented-btn"
-          data-day-offset="0"
-          aria-pressed="${appState.dayOffset === 0 ? 'true' : 'false'}"
-        >
-          Aujourd'hui
-        </button>
-        <button
-          type="button"
-          class="segmented-btn"
-          data-day-offset="1"
-          aria-pressed="${appState.dayOffset === 1 ? 'true' : 'false'}"
-        >
-          Demain
-        </button>
-      </div>
-    `;
+    statusBar.hidden = true;
+    statusBar.innerHTML = '';
   }
-
-  return `
-    <div class="top-date-block">
-      <div class="top-date-row">
-        <h1 class="date-heading">${escapeHtml(formatDayTitle(selectedIso))}</h1>
-        ${showReturnToday ? '<button type="button" class="btn-return-today" data-return-today>Aujourd’hui</button>' : ''}
-      </div>
-      ${selectorHtml}
-    </div>
-  `;
-}
-
-function renderMissingDay(targetDate) {
-  return `
-    ${renderTopDateAndSelector(targetDate)}
-    <div class="card--calm">
-      <p class="card-title">Journée non disponible</p>
-      <p class="card-lead">Aucune donnée pour ce jour.</p>
-    </div>
-  `;
 }
 
 /* ==========================================================================
-   TAB 1: ACCUEIL — Date first, primary colored hero, concise programme, zero duplication
+   Chronological Programme Card (Strictly ONE day, sorted by hour)
    ========================================================================== */
-function renderHomeHero(day, effectiveSport, { isDone = false, paused = null } = {}) {
-  // 1. Workout Day -> Big Signature Deep Green Hero + Coral CTA
-  if (effectiveSport) {
-    const leadEx = effectiveSport.exercices[0] || effectiveSport.sequence[0];
-    const hasPaused = Boolean(
-      paused && paused.date === day.date && paused.titre === effectiveSport.titre
-    );
+function renderProgrammeCard(day, { isRealToday = false, excludeDinner = false } = {}) {
+  const timeline = buildTimeline(day, {
+    isRealToday,
+    nowMinutes: getNowMinutes(),
+  }).filter((item) => !(excludeDinner && item.kind === 'repas'));
 
-    const ctaHtml = hasPaused
-      ? `<button type="button" class="btn btn--coral btn--full" data-resume-workout="${escapeHtml(day.date)}">Reprendre la séance →</button>`
-      : `<button type="button" class="btn btn--coral btn--full" data-launch-workout="${escapeHtml(day.date)}">${isDone ? 'Refaire la séance →' : 'Commencer la séance →'}</button>`;
+  if (timeline.length === 0) return '';
 
-    return `
-      <section class="hero-card" aria-labelledby="hero-title">
-        <div class="hero-top">
-          <span class="pill pill--yellow">Séance</span>
-          ${
-            isDone
-              ? `<span class="pill pill--white"><span class="done-tick">${ICONS.check}</span> Terminée</span>`
-              : `<span class="pill pill--on-green tabular">${effectiveSport.dureeEstimee} min · ${effectiveSport.exercices.length} exercices</span>`
-          }
-        </div>
+  const rowsHtml = timeline
+    .map((item) => {
+      const timeCol = `
+        <span class="line-time tabular">
+          <span class="line-time-start">${item.debut ? escapeHtml(formatHourFr(item.debut)) : ''}</span>
+          ${item.fin ? `<span class="line-time-end">${escapeHtml(formatHourFr(item.fin))}</span>` : ''}
+        </span>
+      `;
 
-        <div class="hero-main">
-          <div>
-            ${effectiveSport.debut ? `<div class="hero-big-num display-num">${escapeHtml(formatHourFr(effectiveSport.debut))}</div>` : ''}
-            <h2 id="hero-title" class="hero-heading">${escapeHtml(effectiveSport.titre)}</h2>
-            <div class="hero-meta">${escapeHtml(effectiveSport.groupes.join(' · '))}</div>
-            ${effectiveSport.materiel ? `<div class="hero-meta">${escapeHtml(effectiveSport.materiel)}</div>` : ''}
-          </div>
-          ${
-            leadEx?.poster
-              ? `<div class="hero-poster-thumb" aria-hidden="true"><img src="${escapeHtml(leadEx.poster)}" alt="" /></div>`
-              : ''
-          }
-        </div>
-
-        <div class="hero-actions">${ctaHtml}</div>
-      </section>
-    `;
-  }
-
-  // 2. Grocery Day -> Deep Green Hero with articles count, estimated total & Coral CTA
-  if (dayHasCourses(day)) {
-    const checkedMap = getGroceryChecks(day.date);
-    const stats = computeGroceryTotals(day.courses, checkedMap);
-
-    return `
-      <section class="hero-card" aria-labelledby="hero-title">
-        <div class="hero-top">
-          <span class="pill pill--yellow">Courses</span>
-          <span class="pill pill--on-green tabular">${stats.totalArticles} articles</span>
-        </div>
-
-        <div class="hero-figures">
-          ${
-            day.courses.debut
-              ? `
-                <div>
-                  <div class="hero-big-num display-num">${escapeHtml(formatHourFr(day.courses.debut))}</div>
-                  <div class="hero-sub">Créneau prévu</div>
-                </div>
-              `
-              : ''
-          }
-          <div>
-            <div class="hero-big-yellow display-num">${escapeHtml(formatPrice(stats.totalEstime))}</div>
-            <div class="hero-sub">Total estimé</div>
-          </div>
-        </div>
-
-        <h2 id="hero-title" class="sr-only">Courses</h2>
-
-        ${
-          stats.articlesCoches > 0
-            ? `
-              <div class="hero-progress">
-                <div class="hero-progress-bar" aria-hidden="true">
-                  <div class="hero-progress-fill" style="width:${stats.progressPct}%"></div>
-                </div>
-                <div class="hero-progress-label tabular">${stats.articlesCoches} / ${stats.totalArticles} cochés · ${escapeHtml(formatPrice(stats.panierEstime))}</div>
-              </div>
-            `
-            : ''
-        }
-
-        <div class="hero-actions">
-          <button type="button" class="btn btn--coral btn--full" data-open-food-courses>
-            Ouvrir la liste →
+      if (item.kind === 'courses') {
+        return `
+          <button type="button" class="line-row ${item.status === 'past' ? 'is-past' : ''}" data-nav="courses">
+            ${timeCol}
+            <span>
+              <span class="line-title">${escapeHtml(item.titre)}</span>
+              ${item.sub ? `<span class="line-sub">${escapeHtml(item.sub)}</span>` : ''}
+            </span>
+            <span class="line-action">Liste →</span>
           </button>
-        </div>
-      </section>
-    `;
-  }
+        `;
+      }
 
-  // 3. Regular day with dinner -> Soft Green #DCE8DF Dinner Hero + Deep Green CTA
-  if (day.repas?.nom) {
-    const totalMin =
-      (Number(day.repas.tempsPreparation) || 0) + (Number(day.repas.tempsCuisson) || 0);
-    return `
-      <section class="hero-card hero-card--soft" aria-labelledby="hero-title">
-        <div class="hero-top">
-          <span class="pill pill--yellow">${day.repas.heure ? `Dîner · ${escapeHtml(formatHourFr(day.repas.heure))}` : 'Dîner'}</span>
-          ${day.repas.decouverte ? '<span class="pill pill--coral">Découverte</span>' : ''}
-          ${totalMin > 0 ? `<span class="pill pill--white display-num">${totalMin} min</span>` : ''}
-        </div>
+      if (item.kind === 'sport-slot') {
+        return `
+          <div class="line-row line-row--sport-slot ${item.status === 'past' ? 'is-past' : ''}">
+            ${timeCol}
+            <div>
+              <div class="line-title">${escapeHtml(item.titre)}</div>
+              ${item.sub ? `<div class="line-sub">${escapeHtml(item.sub)}</div>` : ''}
+            </div>
+            <span class="pill pill--soft">Créneau</span>
+          </div>
+        `;
+      }
 
-        <h2 id="hero-title" class="hero-heading">${escapeHtml(day.repas.nom)}</h2>
-        ${
-          Number(day.repas.proteines) > 0
-            ? `<div class="hero-meta tabular">~${day.repas.proteines} g protéines · ~${day.repas.calories} kcal (estimation)</div>`
-            : ''
-        }
-
-        <div class="hero-actions">
-          <button type="button" class="btn btn--primary btn--full" data-open-food-recipe>
-            Voir la recette →
+      if (item.kind === 'repas') {
+        return `
+          <button type="button" class="line-row ${item.status === 'past' ? 'is-past' : ''}" data-open-recipe="${escapeHtml(day.date)}">
+            ${timeCol}
+            <span>
+              <span class="line-title">${escapeHtml(item.titre)}</span>
+            </span>
+            <span class="line-action">Recette →</span>
           </button>
-        </div>
-      </section>
-    `;
-  }
+        `;
+      }
 
-  return '';
-}
-
-function renderHomeTab() {
-  if (appState.error) {
-    return `<div class="card--calm"><h1 class="card-title">Planning indisponible</h1><p class="card-lead">${escapeHtml(appState.error)}</p></div>`;
-  }
-
-  const realToday = getRealToday();
-  const targetDate = getActiveDisplayDate();
-  const day = getDayByDate(appState.planning, targetDate);
-
-  if (!day) return renderMissingDay(targetDate);
-
-  const sportDebut = getSportStartDate();
-  const effectiveSport = getEffectiveSport(day, sportDebut, appState.catalog.map);
-  appState.activeWorkoutDay = day;
-  appState.activeWorkoutSport = effectiveSport;
-
-  const isDone = isWorkoutDoneOnDate(day.date);
-  const paused = getPausedWorkout(day.date);
-  const isActuallyToday = day.date === realToday;
-  const topHtml = renderTopDateAndSelector(day.date);
-
-  const hasClasses = Array.isArray(day.cours) && day.cours.length > 0;
-  const hasDinner = Boolean(day.repas?.nom);
-  const hasCourses = dayHasCourses(day);
-
-  // Calm parent-weekend day (zero classes, zero workout, zero meal): clean, sober, zero filler!
-  if (!hasClasses && !effectiveSport && !hasDinner && !hasCourses) {
-    return `
-      ${topHtml}
-      <div class="section-stack">
-        <div class="card--calm">
-          <p class="card-title">Repos</p>
-          <p class="card-lead">Journée libre.</p>
-        </div>
-      </div>
-    `;
-  }
-
-  const heroHtml = renderHomeHero(day, effectiveSport, { isDone, paused });
-  const heroIsMeal = !effectiveSport && !hasCourses && hasDinner;
-
-  // Build concise Programme card — ONLY events of THIS day (never mix days!)
-  const programmeRows = [];
-
-  if (hasClasses) {
-    const classTimeline = buildTimeline(
-      { date: day.date, cours: day.cours },
-      { isRealToday: isActuallyToday, nowMinutes: getNowMinutes() }
-    );
-    for (const item of classTimeline) {
-      programmeRows.push(`
+      return `
         <div class="line-row ${item.status === 'past' ? 'is-past' : ''}">
-          <div class="line-time tabular">
-            <span class="line-time-start">${escapeHtml(formatHourFr(item.debut))}</span>
-            ${item.fin ? `<span class="line-time-end">${escapeHtml(formatHourFr(item.fin))}</span>` : ''}
-          </div>
+          ${timeCol}
           <div>
             <div class="line-title">${escapeHtml(item.titre)}</div>
             ${item.sub ? `<div class="line-sub">${escapeHtml(item.sub)}</div>` : ''}
           </div>
           <span></span>
         </div>
-      `);
-    }
-  }
-
-  const programmeCard =
-    programmeRows.length > 0
-      ? `
-        <section aria-labelledby="heading-programme">
-          <h2 id="heading-programme" class="section-heading">Programme</h2>
-          <div class="card">
-            <div class="line-list">${programmeRows.join('')}</div>
-          </div>
-        </section>
-      `
-      : '';
-
-  // Dinner summary card ONLY when Hero is Workout or Courses (never duplicate!)
-  const dinnerCard = !heroIsMeal && hasDinner ? renderHomeMealCard(day) : '';
-
-  // Discreet single-line energy estimate (ONLY when dinner or workout exists, never duplicated if meal hero already shows it)
-  const energyParts = [];
-  if (hasDinner && !heroIsMeal && Number(day.repas.calories) > 0) {
-    energyParts.push(
-      `Dîner ~${day.repas.calories} kcal${Number(day.repas.proteines) > 0 ? ` · ~${day.repas.proteines} g protéines` : ''}`
-    );
-  }
-  if (effectiveSport && effectiveSport.caloriesEstimees > 0) {
-    energyParts.push(`Séance ~${effectiveSport.caloriesEstimees} kcal`);
-  }
-  const energyStrip =
-    energyParts.length > 0
-      ? `<div class="energy-strip tabular"><span>${escapeHtml(energyParts.join(' · '))}</span><span class="energy-strip-note">(estimations)</span></div>`
-      : '';
+      `;
+    })
+    .join('');
 
   return `
-    ${topHtml}
-    <div class="section-stack">
-      ${heroHtml}
-      ${programmeCard}
-      ${dinnerCard}
-      ${energyStrip}
-    </div>
+    <section aria-labelledby="heading-programme">
+      <h2 id="heading-programme" class="section-heading">Programme</h2>
+      <div class="card">
+        <div class="line-list">${rowsHtml}</div>
+      </div>
+    </section>
   `;
 }
 
 /* ==========================================================================
-   TAB 2: SPORT — Date first + synced selector + sub-views "Mes séances" & "Exercices (120)"
-   Never mixes days: if the selected day has no workout, show ONLY that day's rest state.
+   TAB 1: AUJOURD'HUI — Date first, Dinner at the center, Chronological Programme
    ========================================================================== */
-function renderSportTab() {
-  const activeDate = getActiveDisplayDate();
-  const sportDebut = getSportStartDate();
-  const selectedDay = getDayByDate(appState.planning, activeDate);
-  const selectedDaySport = getEffectiveSport(selectedDay, sportDebut, appState.catalog.map);
-
-  appState.activeWorkoutDay = selectedDaySport ? selectedDay : null;
-  appState.activeWorkoutSport = selectedDaySport;
-
-  const strengthCount = appState.catalog.strengthList.length;
-
-  const subToggle = `
-    <div class="segmented segmented--full" role="group" aria-label="Sous-sections Sport">
-      <button
-        type="button"
-        class="segmented-btn"
-        data-sport-sub="session"
-        aria-pressed="${appState.sportSub === 'session' ? 'true' : 'false'}"
-      >
-        Mes séances
-      </button>
-      <button
-        type="button"
-        class="segmented-btn"
-        data-sport-sub="library"
-        aria-pressed="${appState.sportSub === 'library' ? 'true' : 'false'}"
-      >
-        <span>Exercices</span>
-        <span class="count-tag tabular">${strengthCount}</span>
-      </button>
-    </div>
-  `;
-
-  let bodyHtml = '';
-  if (appState.sportSub === 'library') {
-    bodyHtml = renderLibraryView(appState.catalog, appState.libFilters, getFavoriteExercises());
-  } else {
-    const weekDays = isFirstWeekMode(appState.planning, getRealToday())
-      ? getLaunchWeekDays(appState.planning)
-      : [];
-    const historyHtml = renderDiscreetHistorySection({ firstWorkoutLabel: 'jeudi 7 janvier' });
-    bodyHtml = renderSportSessionSubView(selectedDay, selectedDaySport, {
-      isDone: selectedDay ? isWorkoutDoneOnDate(selectedDay.date) : false,
-      paused: selectedDay ? getPausedWorkout(selectedDay.date) : null,
-      weekDays,
-      strengthCount,
-      historyHtml,
-    });
+function renderTodayTab() {
+  if (appState.error) {
+    return `<div class="card--calm"><h1 class="card-title">Planning indisponible</h1><p class="card-lead">${escapeHtml(appState.error)}</p></div>`;
   }
 
-  return `
-    ${renderTopDateAndSelector(activeDate)}
-    <div class="section-stack">
-      ${subToggle}
-      ${bodyHtml}
+  const realToday = getRealToday();
+  const targetDate = getTodayDisplayDate();
+  const day = getDayByDate(appState.planning, targetDate);
+
+  const dateHeader = `
+    <div class="top-date-block">
+      <div class="top-date-row">
+        <h1 class="date-heading">${escapeHtml(formatDayTitle(targetDate))}</h1>
+      </div>
     </div>
   `;
-}
 
-/* ==========================================================================
-   TAB 3: REPAS — Date first + synced selector + Dinner + contextual Courses ONLY on grocery days
-   ========================================================================== */
-function renderFoodTab() {
-  const activeDate = getActiveDisplayDate();
-  const day = getDayByDate(appState.planning, activeDate);
-  const topHtml = renderTopDateAndSelector(activeDate);
-
-  const hasMeal = Boolean(day?.repas?.nom);
-  const hasCourses = dayHasCourses(day);
-
-  if (!hasMeal && !hasCourses) {
+  if (!day) {
     return `
-      ${topHtml}
+      ${dateHeader}
       <div class="card--calm">
-        <p class="card-lead" style="margin-top:0;color:var(--ink);font-weight:600">
-          Pas de repas à préparer ce soir.
-        </p>
+        <p class="card-title">Journée non disponible</p>
+        <p class="card-lead">Aucune donnée pour ce jour.</p>
       </div>
     `;
   }
 
-  const mealHtml = hasMeal ? renderRepasDetail(day) : '';
-  const coursesHtml = hasCourses
-    ? renderGroceriesSection(day, getGroceryChecks(day.date), {
-        confirmReset: appState.confirmGroceryResetDate === day.date,
-      })
+  const hasClasses = Array.isArray(day.cours) && day.cours.length > 0;
+  const hasDinner = Boolean(day.repas?.nom);
+  const hasCourses = dayHasCourses(day);
+  const hasSportSlot = dayHasSportSlot(day);
+  const isActuallyToday = day.date === realToday;
+
+  // Sober weekend / empty day
+  if (!hasClasses && !hasDinner && !hasCourses && !hasSportSlot) {
+    return `
+      ${dateHeader}
+      <div class="card--calm">
+        <p class="card-title">Repos</p>
+        <p class="card-lead">Journée libre.</p>
+      </div>
+    `;
+  }
+
+  const mealHeroHtml = hasDinner ? renderTodayMealHero(day) : '';
+  const programmeHtml = renderProgrammeCard(day, {
+    isRealToday: isActuallyToday,
+    excludeDinner: hasDinner,
+  });
+  const feedbackHtml = hasDinner
+    ? renderMealFeedbackBlock({ date: day.date, titre: day.repas.nom })
     : '';
 
   return `
-    ${topHtml}
+    ${dateHeader}
     <div class="section-stack">
-      ${mealHtml}
-      ${coursesHtml}
+      ${mealHeroHtml}
+      ${programmeHtml}
+      ${feedbackHtml}
     </div>
   `;
 }
 
+/* ==========================================================================
+   TAB 2: PLANNING — Always full 7-day week, day-by-day, zero day mixing
+   ========================================================================== */
+function renderPlanningTab() {
+  if (appState.error) {
+    return `<div class="card--calm"><h1 class="card-title">Planning indisponible</h1><p class="card-lead">${escapeHtml(appState.error)}</p></div>`;
+  }
+
+  const realToday = getRealToday();
+  const todayBase = getTodayDisplayDate();
+  const selectedIso = getPlanningDisplayDate();
+  const weekDays = getWeekDays(appState.planning, selectedIso);
+  const day = getDayByDate(appState.planning, selectedIso);
+
+  const showReturnToday = selectedIso !== todayBase && Boolean(getDayByDate(appState.planning, todayBase));
+
+  const weekSwitcherHtml = `
+    <nav class="week-switcher" aria-label="Jours de la semaine">
+      ${weekDays
+        .map((d) => {
+          const isSelected = d.date === selectedIso;
+          const isRealToday = d.date === realToday;
+          return `
+            <button
+              type="button"
+              class="week-switch-btn ${isSelected ? 'is-selected' : ''} ${isRealToday ? 'is-today' : ''}"
+              data-select-week-day="${escapeHtml(d.date)}"
+              aria-pressed="${isSelected ? 'true' : 'false'}"
+              aria-label="${escapeHtml(formatDayTitle(d.date))}"
+            >
+              <span class="week-switch-day">${escapeHtml(d.shortDay)}</span>
+              <span class="week-switch-num tabular">${d.dayNum}</span>
+              <span class="week-switch-dots" aria-hidden="true">
+                ${d.hasSportSlot ? '<span class="week-dot week-dot--sport"></span>' : ''}
+                ${d.hasCourses ? '<span class="week-dot week-dot--courses"></span>' : ''}
+              </span>
+            </button>
+          `;
+        })
+        .join('')}
+    </nav>
+  `;
+
+  const topHtml = `
+    <div class="top-date-block">
+      <div class="top-date-row">
+        <h1 class="date-heading">${escapeHtml(formatDayTitle(selectedIso))}</h1>
+        ${showReturnToday ? '<button type="button" class="btn-return-today" data-return-today>Aujourd’hui</button>' : ''}
+      </div>
+      ${weekSwitcherHtml}
+    </div>
+  `;
+
+  if (!day) {
+    return `
+      ${topHtml}
+      <div class="card--calm">
+        <p class="card-title">Journée non disponible</p>
+        <p class="card-lead">Aucune donnée pour ce jour.</p>
+      </div>
+    `;
+  }
+
+  const hasClasses = Array.isArray(day.cours) && day.cours.length > 0;
+  const hasDinner = Boolean(day.repas?.nom);
+  const hasCourses = dayHasCourses(day);
+  const hasSportSlot = dayHasSportSlot(day);
+
+  if (!hasClasses && !hasDinner && !hasCourses && !hasSportSlot) {
+    return `
+      ${topHtml}
+      <div class="card--calm">
+        <p class="card-title">Repos</p>
+        <p class="card-lead">Journée libre.</p>
+      </div>
+    `;
+  }
+
+  const programmeHtml = renderProgrammeCard(day, {
+    isRealToday: day.date === realToday,
+    excludeDinner: hasDinner,
+  });
+  const mealCardHtml = hasDinner ? renderPlanningMealCard(day) : '';
+
+  return `
+    ${topHtml}
+    <div class="section-stack">
+      ${programmeHtml}
+      ${mealCardHtml}
+    </div>
+  `;
+}
+
+/* ==========================================================================
+   TAB 3: COURSES — Dedicated store tool, ALWAYS accessible
+   ========================================================================== */
+function renderCoursesTab() {
+  if (appState.error) {
+    return `<div class="card--calm"><h1 class="card-title">Liste indisponible</h1><p class="card-lead">${escapeHtml(appState.error)}</p></div>`;
+  }
+
+  const source = getActiveGrocerySource(appState.planning, getTodayDisplayDate());
+
+  if (!source) {
+    return `
+      <div class="top-date-block">
+        <div class="top-date-row">
+          <h1 class="date-heading">Courses</h1>
+        </div>
+      </div>
+      <div class="card--calm">
+        <p class="card-title">Aucune liste en cours</p>
+        <p class="card-lead">La prochaine liste apparaîtra ici dès qu'elle sera prête.</p>
+      </div>
+    `;
+  }
+
+  const pseudoDay = { date: source.date, courses: source.courses };
+  const checks = getGroceryChecks(source.date);
+
+  return `
+    <div class="section-stack">
+      ${renderGroceriesSection(pseudoDay, checks, {
+        confirmReset: appState.confirmGroceryResetDate === source.date,
+      })}
+    </div>
+  `;
+}
+
+/* ==========================================================================
+   Render Root
+   ========================================================================== */
 function renderApp() {
-  pauseAllVideos(viewRoot);
   renderNavigation();
   renderStatusBar();
 
-  if (appState.tab === 'home') {
-    viewRoot.innerHTML = renderHomeTab();
-  } else if (appState.tab === 'sport') {
-    viewRoot.innerHTML = renderSportTab();
+  if (appState.recipeDate) {
+    const day = getDayByDate(appState.planning, appState.recipeDate);
+    const backLabel = appState.recipeReturnTab === 'planning' ? 'Planning' : "Aujourd'hui";
+    viewRoot.innerHTML = renderRecipeScreen(day, { backLabel });
+  } else if (appState.tab === 'today') {
+    viewRoot.innerHTML = renderTodayTab();
+  } else if (appState.tab === 'planning') {
+    viewRoot.innerHTML = renderPlanningTab();
   } else {
-    viewRoot.innerHTML = renderFoodTab();
+    viewRoot.innerHTML = renderCoursesTab();
   }
 
   syncUrlHash();
 }
 
-function updateLibraryResultsInPlace() {
-  const region = document.getElementById('lib-results-region');
-  if (!region) {
-    renderApp();
-    return;
-  }
-  region.innerHTML = renderLibraryResultsHtml(
-    appState.catalog,
-    appState.libFilters,
-    getFavoriteExercises()
-  );
-}
-
-/* Exercise Detail Modal (works both from Médiathèque/Sport and from inside active workout!) */
-function openExerciseModal(exercise, { fromWorkout = false } = {}) {
-  if (!exercise) return;
-  const favs = getFavoriteExercises();
-  modalOverlay.innerHTML = renderExerciseDetailModal(exercise, {
-    isFavorite: favs.has(exercise.id),
-    allowReplaceInWorkout: false,
-  });
-  modalOverlay.dataset.openedFromWorkout = fromWorkout ? '1' : '';
-  modalOverlay.hidden = false;
-  document.body.classList.add('no-scroll');
-
-  const modalVid = modalOverlay.querySelector('video');
-  if (modalVid) playVideoSafely(modalVid);
-}
-
+/* ==========================================================================
+   End-of-Month Recap Modal (strictly month-end, once per month)
+   ========================================================================== */
 function maybeOpenMonthlyRecap() {
-  if (appState.recapChecked || !modalOverlay.hidden || !workoutOverlay.hidden) {
-    return;
-  }
+  if (appState.recapChecked || !modalOverlay.hidden) return;
   appState.recapChecked = true;
 
   if (appState.testRecap) {
-    const recap = computeMonthlyRecap('2027-01', getWorkoutHistory());
+    const recap = computeMonthlyRecap('2027-01', getAllFeedbacks());
     modalOverlay.innerHTML = renderMonthlyRecapModal(recap, { markSeen: false });
     modalOverlay.hidden = false;
     document.body.classList.add('no-scroll');
@@ -734,7 +503,7 @@ function maybeOpenMonthlyRecap() {
   const eligible = getMonthRecapEligibility(getRealToday(), getSeenMonthlyRecaps());
   if (!eligible) return;
 
-  const recap = computeMonthlyRecap(eligible.monthKey, getWorkoutHistory());
+  const recap = computeMonthlyRecap(eligible.monthKey, getAllFeedbacks());
   modalOverlay.innerHTML = renderMonthlyRecapModal(recap, { markSeen: true });
   modalOverlay.hidden = false;
   document.body.classList.add('no-scroll');
@@ -744,65 +513,32 @@ function closeModal(recapMonthKey = null) {
   if (recapMonthKey) {
     markMonthlyRecapSeen(recapMonthKey);
   }
-  pauseAllVideos(modalOverlay);
   modalOverlay.hidden = true;
   modalOverlay.innerHTML = '';
-  if (!workoutPlayer.isOpen()) {
-    document.body.classList.remove('no-scroll');
-  }
+  document.body.classList.remove('no-scroll');
 }
-
-const workoutPlayer = createWorkoutPlayer(workoutOverlay, {
-  getCatalog: () => appState.catalog,
-  onInspectExercise: (ex) => openExerciseModal(ex, { fromWorkout: true }),
-  onSaved: () => {
-    renderApp();
-    showToast('Séance enregistrée');
-  },
-  onPaused: () => {
-    renderApp();
-    if (getPausedWorkout()) {
-      showToast('Séance mise en pause');
-    }
-  },
-});
 
 async function loadData() {
   const result = await fetchAppData();
   appState.planning = result.planning;
-  appState.catalog = result.catalog;
   appState.error = result.error;
 
-  if (appState.planning) {
-    const candidate = appState.selectedDate || appState.initialQueryDate;
-    if (candidate && getDayByDate(appState.planning, candidate)) {
-      appState.selectedDate = candidate;
-    } else {
-      appState.selectedDate = getBaseTodayDate();
-    }
+  if (appState.planning && !appState.planningDate) {
+    appState.planningDate = getTodayDisplayDate();
   }
 
   renderApp();
   maybeOpenMonthlyRecap();
 }
 
-/* Global Event Delegation */
+/* ==========================================================================
+   Global Event Delegation
+   ========================================================================== */
 document.addEventListener('click', (event) => {
-  const vidCtrl = event.target.closest('[data-video-action]');
-  if (vidCtrl && !workoutOverlay.contains(vidCtrl)) {
-    handleVideoControlClick(vidCtrl);
-    return;
-  }
-
-  const ytBtn = event.target.closest('[data-load-youtube]');
-  if (ytBtn && !workoutOverlay.contains(ytBtn)) {
-    mountYouTubeEmbed(ytBtn);
-    return;
-  }
-
   const navBtn = event.target.closest('[data-nav]');
   if (navBtn) {
     appState.tab = navBtn.dataset.nav;
+    appState.recipeDate = null;
     appState.confirmGroceryResetDate = null;
     renderApp();
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -811,82 +547,52 @@ document.addEventListener('click', (event) => {
 
   const weekBtn = event.target.closest('[data-select-week-day]');
   if (weekBtn) {
-    appState.selectedDate = weekBtn.dataset.selectWeekDay;
-    appState.confirmGroceryResetDate = null;
-    if (appState.tab === 'sport') appState.sportSub = 'session';
-    renderApp();
-    return;
-  }
-
-  const openWorkoutDayBtn = event.target.closest('[data-open-workout-day]');
-  if (openWorkoutDayBtn) {
-    appState.selectedDate = openWorkoutDayBtn.dataset.openWorkoutDay;
-    appState.tab = 'sport';
-    appState.sportSub = 'session';
-    renderApp();
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    return;
-  }
-
-  const offsetBtn = event.target.closest('[data-day-offset]');
-  if (offsetBtn) {
-    appState.dayOffset = Number(offsetBtn.dataset.dayOffset) === 1 ? 1 : 0;
-    appState.confirmGroceryResetDate = null;
+    appState.planningDate = weekBtn.dataset.selectWeekDay;
+    appState.recipeDate = null;
     renderApp();
     return;
   }
 
   if (event.target.closest('[data-return-today]')) {
-    appState.selectedDate = getBaseTodayDate();
-    appState.dayOffset = 0;
-    appState.confirmGroceryResetDate = null;
+    appState.planningDate = getTodayDisplayDate();
+    appState.recipeDate = null;
     renderApp();
     return;
   }
 
-  const sportSubBtn = event.target.closest('[data-sport-sub]');
-  if (sportSubBtn) {
-    appState.tab = 'sport';
-    appState.sportSub = sportSubBtn.dataset.sportSub;
-    renderApp();
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    return;
-  }
-
-  if (event.target.closest('[data-open-food-recipe]')) {
-    appState.tab = 'food';
+  const openRecipeBtn = event.target.closest('[data-open-recipe]');
+  if (openRecipeBtn) {
+    appState.recipeReturnTab = appState.tab === 'planning' ? 'planning' : 'today';
+    appState.recipeDate = openRecipeBtn.dataset.openRecipe;
     renderApp();
     window.scrollTo({ top: 0, behavior: 'auto' });
     return;
   }
 
-  if (event.target.closest('[data-open-food-courses]')) {
-    appState.tab = 'food';
+  if (event.target.closest('[data-close-recipe]')) {
+    appState.recipeDate = null;
+    appState.tab = appState.recipeReturnTab || 'today';
     renderApp();
-    const target = document.getElementById('section-courses');
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    else window.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     return;
   }
 
-  /* Feedback Rating & Send to Muse (works in Repas, Sport, AND Workout Completion Overlay!) */
+  /* Meal Feedback Rating & Send to Muse */
   const feedbackRateBtn = event.target.closest('[data-feedback-rate]');
   if (feedbackRateBtn) {
-    const type = feedbackRateBtn.dataset.feedbackType;
     const date = feedbackRateBtn.dataset.feedbackDate;
     const titre = feedbackRateBtn.dataset.feedbackTitre;
     const note = feedbackRateBtn.dataset.feedbackRate;
     const box = feedbackRateBtn.closest('[data-feedback-box]');
     const input = box?.querySelector('[data-feedback-comment]');
-    saveFeedback({
-      type,
+    saveMealFeedback({
       date,
       titre,
       note,
       commentaire: input ? input.value : undefined,
     });
     if (box) {
-      box.outerHTML = renderFeedbackBlock({ type, date, titre });
+      box.outerHTML = renderMealFeedbackBlock({ date, titre });
     }
     return;
   }
@@ -906,8 +612,7 @@ document.addEventListener('click', (event) => {
               : 'Copié, colle-le dans ta conversation avec Muse'
           );
           if (box && box.isConnected) {
-            box.outerHTML = renderFeedbackBlock({
-              type: entry.type,
+            box.outerHTML = renderMealFeedbackBlock({
               date: entry.date,
               titre: entry.titre,
             });
@@ -924,8 +629,7 @@ document.addEventListener('click', (event) => {
   if (sendAllBtn) {
     const unsent = getUnsentFeedbacks();
     const box = sendAllBtn.closest('[data-feedback-box]');
-    const firstBoxAttr = box?.dataset.feedbackBox || '';
-    const [bType, bDate] = firstBoxAttr.split(':');
+    const bDate = box?.dataset.feedbackBox || '';
     const bInput = box?.querySelector('[data-feedback-comment]');
     const bTitre = bInput?.dataset.feedbackTitre || '';
     if (unsent.length > 0) {
@@ -936,80 +640,13 @@ document.addEventListener('click', (event) => {
               ? 'Envoyé à Muse'
               : 'Copié, colle-le dans ta conversation avec Muse'
           );
-          if (box && box.isConnected && bType && bDate) {
-            box.outerHTML = renderFeedbackBlock({ type: bType, date: bDate, titre: bTitre });
+          if (box && box.isConnected && bDate) {
+            box.outerHTML = renderMealFeedbackBlock({ date: bDate, titre: bTitre });
           }
         } else if (!res.cancelled) {
           showToast('Impossible de copier automatiquement');
         }
       });
-    }
-    return;
-  }
-
-  /* Library Filters & Favorites */
-  const libFilterBtn = event.target.closest('[data-lib-filter]');
-  if (libFilterBtn) {
-    const key = libFilterBtn.dataset.libFilter;
-    appState.libFilters[key] = libFilterBtn.dataset.libValue;
-    renderApp();
-    return;
-  }
-
-  if (event.target.closest('[data-lib-toggle-favs]')) {
-    appState.libFilters.onlyFavorites = !appState.libFilters.onlyFavorites;
-    renderApp();
-    return;
-  }
-
-  if (event.target.closest('[data-lib-clear-search]')) {
-    appState.libFilters.query = '';
-    renderApp();
-    document.getElementById('lib-search-input')?.focus();
-    return;
-  }
-
-  if (event.target.closest('[data-lib-reset]')) {
-    appState.libFilters = {
-      query: '',
-      group: 'Tous',
-      equipment: 'Tous',
-      level: 'Tous',
-      moveType: 'Tous',
-      onlyFavorites: false,
-    };
-    renderApp();
-    return;
-  }
-
-  const favCardBtn = event.target.closest('[data-toggle-fav]');
-  if (favCardBtn) {
-    const exId = favCardBtn.dataset.toggleFav;
-    const favs = toggleFavoriteExercise(exId);
-    const isFav = favs.has(exId);
-    if (appState.libFilters.onlyFavorites) {
-      renderApp();
-    } else {
-      favCardBtn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
-      const inner = favCardBtn.querySelector('.fav-btn-inner');
-      if (inner) inner.innerHTML = isFav ? ICONS.starFilled : ICONS.star;
-      const favCountEl = document.querySelector('[data-lib-toggle-favs] .filter-chip-count');
-      if (favCountEl) favCountEl.textContent = String(favs.size);
-    }
-    return;
-  }
-
-  const modalFavBtn = event.target.closest('[data-modal-toggle-fav]');
-  if (modalFavBtn) {
-    const exId = modalFavBtn.dataset.modalToggleFav;
-    const favs = toggleFavoriteExercise(exId);
-    const isFav = favs.has(exId);
-    modalFavBtn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
-    modalFavBtn.innerHTML = `${isFav ? ICONS.starFilled : ICONS.star}<span>${isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}</span>`;
-    if (appState.tab === 'sport' && appState.sportSub === 'library') {
-      updateLibraryResultsInPlace();
-      const favCountEl = document.querySelector('[data-lib-toggle-favs] .filter-chip-count');
-      if (favCountEl) favCountEl.textContent = String(favs.size);
     }
     return;
   }
@@ -1037,44 +674,6 @@ document.addEventListener('click', (event) => {
     return;
   }
 
-  /* Workout Launch / Resume / Discard */
-  const launchWorkoutBtn = event.target.closest('[data-launch-workout]');
-  if (launchWorkoutBtn && appState.activeWorkoutSport) {
-    workoutPlayer.open(appState.activeWorkoutSport, {
-      date: launchWorkoutBtn.dataset.launchWorkout,
-      resume: false,
-    });
-    return;
-  }
-
-  const resumeWorkoutBtn = event.target.closest('[data-resume-workout]');
-  if (resumeWorkoutBtn && appState.activeWorkoutSport) {
-    workoutPlayer.open(appState.activeWorkoutSport, {
-      date: resumeWorkoutBtn.dataset.resumeWorkout,
-      resume: true,
-    });
-    return;
-  }
-
-  if (event.target.closest('[data-discard-paused]')) {
-    clearPausedWorkout();
-    renderApp();
-    return;
-  }
-
-  const previewDayExBtn = event.target.closest('[data-preview-day-exercise]');
-  if (previewDayExBtn && appState.activeWorkoutSport) {
-    const idx = Number(previewDayExBtn.dataset.previewDayExercise);
-    openExerciseModal(appState.activeWorkoutSport.sequence[idx]);
-    return;
-  }
-
-  const previewLibExBtn = event.target.closest('[data-preview-lib-exercise]');
-  if (previewLibExBtn) {
-    openExerciseModal(appState.catalog.map.get(previewLibExBtn.dataset.previewLibExercise));
-    return;
-  }
-
   const closeRecapBtn = event.target.closest('[data-close-recap]');
   if (closeRecapBtn) {
     closeModal(closeRecapBtn.dataset.closeRecap);
@@ -1084,43 +683,21 @@ document.addEventListener('click', (event) => {
   if (event.target.closest('[data-close-modal]') || event.target === modalOverlay) {
     const recapBtn = modalOverlay.querySelector('[data-close-recap]');
     closeModal(recapBtn ? recapBtn.dataset.closeRecap : null);
-    return;
   }
 });
 
-/* Save optional feedback comment live without losing focus (works in #view-root & #workout-overlay) */
+/* Save optional feedback comment live without losing focus */
 document.addEventListener('input', (event) => {
   const commentEl = event.target.closest?.('[data-feedback-comment]');
   if (!commentEl) return;
-  saveFeedback({
-    type: commentEl.dataset.feedbackType,
+  saveMealFeedback({
     date: commentEl.dataset.feedbackDate,
     titre: commentEl.dataset.feedbackTitre,
     commentaire: commentEl.value,
   });
 });
 
-/* Instant Search without losing input focus on mobile */
-viewRoot.addEventListener('input', (event) => {
-  if (event.target?.id === 'lib-search-input') {
-    appState.libFilters.query = event.target.value;
-    updateLibraryResultsInPlace();
-    const box = event.target.closest('.search-box');
-    const existingClear = box?.querySelector('[data-lib-clear-search]');
-    if (event.target.value && !existingClear && box) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'search-clear';
-      btn.dataset.libClearSearch = '';
-      btn.setAttribute('aria-label', 'Effacer la recherche');
-      btn.innerHTML = ICONS.close;
-      box.appendChild(btn);
-    } else if (!event.target.value && existingClear) {
-      existingClear.remove();
-    }
-  }
-});
-
+/* Grocery checkbox toggle */
 viewRoot.addEventListener('change', (event) => {
   const checkbox = event.target.closest('[data-grocery-toggle]');
   if (!checkbox) return;
@@ -1131,20 +708,24 @@ viewRoot.addEventListener('change', (event) => {
   const row = checkbox.closest('[data-grocery-row]');
   if (row) row.classList.toggle('is-checked', checkbox.checked);
 
-  const day = getDayByDate(appState.planning, dateIso);
+  const source = getActiveGrocerySource(appState.planning, getTodayDisplayDate());
   const section = document.getElementById('section-courses');
-  if (day?.courses && section) {
-    updateGroceriesSummaryUI(section, day.courses, nextChecks);
+  if (source?.courses && section) {
+    updateGroceriesSummaryUI(section, source.courses, nextChecks);
   }
 });
 
 window.addEventListener('hashchange', () => {
   if (!appState.planning) return;
   const parsed = parseAppHash(window.location.hash);
-  if (parsed.tab) appState.tab = parsed.tab;
-  if (parsed.sportSub) appState.sportSub = parsed.sportSub;
-  if (parsed.date && getDayByDate(appState.planning, parsed.date)) {
-    appState.selectedDate = parsed.date;
+  if (parsed.recipeDate) {
+    appState.recipeDate = parsed.recipeDate;
+  } else {
+    appState.recipeDate = null;
+    if (parsed.tab) appState.tab = parsed.tab;
+    if (parsed.date && getDayByDate(appState.planning, parsed.date)) {
+      appState.planningDate = parsed.date;
+    }
   }
   renderApp();
 });
@@ -1167,14 +748,8 @@ window.addEventListener('offline', () => {
   renderStatusBar();
 });
 
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && !workoutPlayer.isOpen()) {
-    pauseAllVideos(document);
-  }
-});
-
 setInterval(() => {
-  if (appState.tab === 'home' && workoutOverlay.hidden && modalOverlay.hidden) {
+  if (appState.tab === 'today' && !appState.recipeDate && modalOverlay.hidden) {
     renderApp();
   }
 }, 60_000);
