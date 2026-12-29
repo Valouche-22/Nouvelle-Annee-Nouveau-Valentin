@@ -1,5 +1,13 @@
-import { addMinutesToTime, formatTimeDisplay, timeToMinutes } from './date.js';
+import {
+  addMinutesToTime,
+  formatTimeDisplay,
+  getDayNumber,
+  getShortDayLabel,
+  timeToMinutes,
+} from './date.js';
 
+export const DEFAULT_LAUNCH_DATE = '2027-01-04';
+export const DEFAULT_LAUNCH_WEEK_END = '2027-01-10';
 export const DEFAULT_SPORT_START = '2027-01-07';
 
 export function buildExerciseMap(exerciseData) {
@@ -13,11 +21,68 @@ export function buildExerciseMap(exerciseData) {
   return { map, list };
 }
 
+export function getLaunchBounds(planning) {
+  const debut =
+    typeof planning?.debutApplication === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(planning.debutApplication)
+      ? planning.debutApplication
+      : DEFAULT_LAUNCH_DATE;
+  const finSemaine =
+    typeof planning?.finSemaineLancement === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(planning.finSemaineLancement)
+      ? planning.finSemaineLancement
+      : DEFAULT_LAUNCH_WEEK_END;
+  return { debut, finSemaine };
+}
+
+/**
+ * Before Monday 4 January 2027, the app opens directly on 2027-01-04 (no empty screen).
+ * From 4 January 2027 onward, it displays the real current day.
+ */
+export function getDefaultDisplayDate(planning, realTodayIso) {
+  const { debut } = getLaunchBounds(planning);
+  if (realTodayIso && realTodayIso < debut) {
+    return debut;
+  }
+  return realTodayIso || debut;
+}
+
+/**
+ * Temporary 7-day navigation (4–10 Jan 2027) is enabled automatically while:
+ * 1) the current date is on or before finSemaineLancement (2027-01-10), AND
+ * 2) planning.json actually contains at least 3 days in that launch week.
+ * After 10 January 2027, it switches off automatically with zero code change.
+ */
+export function isFirstWeekMode(planning, realTodayIso) {
+  const { debut, finSemaine } = getLaunchBounds(planning);
+  if (!realTodayIso || realTodayIso > finSemaine) {
+    return false;
+  }
+  const daysInWeek = getLaunchWeekDays(planning);
+  return daysInWeek.length >= 3 && daysInWeek.some((d) => d.date >= debut && d.date <= finSemaine);
+}
+
+export function getLaunchWeekDays(planning) {
+  const { debut, finSemaine } = getLaunchBounds(planning);
+  const sportDebut = planning?.sportDebut || DEFAULT_SPORT_START;
+  if (!planning || !Array.isArray(planning.jours)) return [];
+  return planning.jours
+    .filter((j) => j && typeof j.date === 'string' && j.date >= debut && j.date <= finSemaine)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((j) => ({
+      date: j.date,
+      shortDay: getShortDayLabel(j.date),
+      dayNum: getDayNumber(j.date),
+      hasSport: Boolean(j.sport && isSportAllowedOnDate(j.date, sportDebut)),
+      hasCourses: Boolean(j.courses?.articles?.length > 0),
+    }));
+}
+
 export function isSportAllowedOnDate(dateIso, sportDebut = DEFAULT_SPORT_START) {
   if (!dateIso) return false;
-  const gate = typeof sportDebut === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sportDebut)
-    ? sportDebut
-    : DEFAULT_SPORT_START;
+  const gate =
+    typeof sportDebut === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sportDebut)
+      ? sportDebut
+      : DEFAULT_SPORT_START;
   return dateIso >= gate;
 }
 
@@ -27,7 +92,7 @@ function formatFallbackName(id) {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-export function resolveExercise(raw, libraryMap) {
+export function resolveExercise(raw, libraryMap, phaseType = 'exercice') {
   if (!raw || typeof raw !== 'object') return null;
   const base = raw.id && libraryMap?.has(raw.id) ? libraryMap.get(raw.id) : null;
 
@@ -40,8 +105,10 @@ export function resolveExercise(raw, libraryMap) {
           ? 'reps'
           : base?.type || 'reps';
 
-  const series = Math.max(1, Number(raw.series ?? base?.seriesDefaut ?? 3) || 3);
-  const repos = Math.max(0, Number(raw.repos ?? base?.reposDefaut ?? 45) || 0);
+  const defaultSeries = phaseType === 'exercice' ? (base?.seriesDefaut ?? 3) : 1;
+  const series = Math.max(1, Number(raw.series ?? defaultSeries) || 1);
+  const defaultRepos = phaseType === 'retour' ? 0 : (base?.reposDefaut ?? 45);
+  const repos = Math.max(0, Number(raw.repos ?? defaultRepos) || 0);
 
   const reps =
     inferredType === 'reps'
@@ -58,6 +125,7 @@ export function resolveExercise(raw, libraryMap) {
     nom: raw.nom || base?.nom || formatFallbackName(raw.id),
     groupe: raw.groupe || base?.groupe || 'Haut du corps',
     sousGroupe: raw.sousGroupe || base?.sousGroupe || '',
+    phaseType, // 'echauffement' | 'exercice' | 'retour'
     type: inferredType,
     series,
     reps,
@@ -78,29 +146,59 @@ export function getEffectiveSport(day, sportDebut, libraryMap) {
   if (!day || !day.sport || typeof day.sport !== 'object') return null;
   if (!isSportAllowedOnDate(day.date, sportDebut)) return null;
 
-  const rawExercises = Array.isArray(day.sport.exercices) ? day.sport.exercices : [];
-  const exercices = rawExercises
-    .map((item) => resolveExercise(item, libraryMap))
+  const rawMain = Array.isArray(day.sport.exercices) ? day.sport.exercices : [];
+  const exercices = rawMain
+    .map((item) => resolveExercise(item, libraryMap, 'exercice'))
     .filter(Boolean);
 
   if (exercices.length === 0) return null;
 
-  const groupes = Array.isArray(day.sport.groupes) && day.sport.groupes.length > 0
-    ? day.sport.groupes
-    : [...new Set(exercices.map((e) => e.groupe).filter(Boolean))];
+  // Integrated warm-up (from data or sensible upper-body default)
+  const rawWarmup =
+    Array.isArray(day.sport.echauffement) && day.sport.echauffement.length > 0
+      ? day.sport.echauffement
+      : [{ id: 'echauffement-epaules', duree: 60, repos: 15 }];
+  const echauffement = rawWarmup
+    .map((item) => resolveExercise(item, libraryMap, 'echauffement'))
+    .filter(Boolean);
+
+  // Integrated cool-down (from data or sensible upper-body default)
+  const rawCooldown =
+    Array.isArray(day.sport.retourAuCalme) && day.sport.retourAuCalme.length > 0
+      ? day.sport.retourAuCalme
+      : [{ id: 'etirement-haut-corps', duree: 60, repos: 0 }];
+  const retourAuCalme = rawCooldown
+    .map((item) => resolveExercise(item, libraryMap, 'retour'))
+    .filter(Boolean);
+
+  const groupes =
+    Array.isArray(day.sport.groupes) && day.sport.groupes.length > 0
+      ? day.sport.groupes
+      : [...new Set(exercices.map((e) => e.groupe).filter(Boolean))];
 
   const debut = day.sport.debut || '';
   const dureeEstimee = Number(day.sport.dureeEstimee) || 30;
   const fin = day.sport.fin || (debut ? addMinutesToTime(debut, dureeEstimee) : '');
+  const caloriesEstimees =
+    Number(day.sport.caloriesEstimees) > 0
+      ? Math.round(Number(day.sport.caloriesEstimees))
+      : Math.round(dureeEstimee * 5.5);
+
+  // Full playable sequence: warm-up -> main exercises -> cool-down
+  const sequence = [...echauffement, ...exercices, ...retourAuCalme];
 
   return {
     debut,
     fin,
     dureeEstimee,
+    caloriesEstimees,
     titre: day.sport.titre || groupes.join(' · ') || 'Séance de sport',
     groupes,
     note: day.sport.note || '',
+    echauffement,
     exercices,
+    retourAuCalme,
+    sequence,
   };
 }
 
@@ -117,7 +215,10 @@ export function getAvailableDates(planning) {
     .sort();
 }
 
-export function buildTimeline(day, { sportDebut, libraryMap, isRealToday = false, nowMinutes = null, workoutDone = false } = {}) {
+export function buildTimeline(
+  day,
+  { sportDebut, libraryMap, isRealToday = false, nowMinutes = null, workoutDone = false } = {}
+) {
   if (!day) return [];
   const items = [];
   let order = 0;
@@ -125,6 +226,7 @@ export function buildTimeline(day, { sportDebut, libraryMap, isRealToday = false
   if (Array.isArray(day.cours)) {
     for (const c of day.cours) {
       if (!c || !c.titre) continue;
+      const subParts = [c.enseignant, c.lieu].filter(Boolean);
       items.push({
         order: order++,
         kind: 'cours',
@@ -132,8 +234,9 @@ export function buildTimeline(day, { sportDebut, libraryMap, isRealToday = false
         debut: c.debut || '',
         fin: c.fin || '',
         titre: c.titre,
-        sub: c.lieu || '',
+        sub: subParts.join(' · '),
         targetId: null,
+        actionLabel: null,
       });
     }
   }
@@ -144,12 +247,13 @@ export function buildTimeline(day, { sportDebut, libraryMap, isRealToday = false
       items.push({
         order: order++,
         kind: 'trajet',
-        tag: 'Trajet',
+        tag: 'Bus',
         debut: t.debut || '',
         fin: t.fin || '',
         titre: t.titre,
         sub: t.lieu || '',
         targetId: null,
+        actionLabel: null,
       });
     }
   }
@@ -165,6 +269,7 @@ export function buildTimeline(day, { sportDebut, libraryMap, isRealToday = false
       titre: `Courses · ${day.courses.articles.length} articles`,
       sub: subParts.join(' · '),
       targetId: 'section-courses',
+      actionLabel: 'Liste',
     });
   }
 
@@ -173,12 +278,13 @@ export function buildTimeline(day, { sportDebut, libraryMap, isRealToday = false
     items.push({
       order: order++,
       kind: 'sport',
-      tag: workoutDone ? 'Terminé' : 'Sport',
+      tag: workoutDone ? 'Terminée' : 'Sport',
       debut: effectiveSport.debut,
       fin: effectiveSport.fin,
       titre: effectiveSport.titre,
-      sub: `${effectiveSport.dureeEstimee} min · ${effectiveSport.exercices.length} exercices`,
+      sub: `${effectiveSport.dureeEstimee} min · ~${effectiveSport.caloriesEstimees} kcal (est.)`,
       targetId: 'section-sport',
+      actionLabel: workoutDone ? 'Revoir' : 'Séance',
       done: workoutDone,
     });
   }
@@ -188,7 +294,8 @@ export function buildTimeline(day, { sportDebut, libraryMap, isRealToday = false
       (Number(day.repas.tempsPreparation) || 0) + (Number(day.repas.tempsCuisson) || 0);
     const subParts = [];
     if (totalPrep > 0) subParts.push(`${totalPrep} min`);
-    if (Number(day.repas.proteines) > 0) subParts.push(`~${day.repas.proteines} g protéines`);
+    if (Number(day.repas.calories) > 0) subParts.push(`~${day.repas.calories} kcal`);
+    if (Number(day.repas.proteines) > 0) subParts.push(`${day.repas.proteines} g prot.`);
     items.push({
       order: order++,
       kind: 'repas',
@@ -198,6 +305,7 @@ export function buildTimeline(day, { sportDebut, libraryMap, isRealToday = false
       titre: day.repas.nom,
       sub: subParts.join(' · '),
       targetId: 'section-repas',
+      actionLabel: 'Recette',
     });
   }
 
@@ -211,7 +319,6 @@ export function buildTimeline(day, { sportDebut, libraryMap, isRealToday = false
     return a.order - b.order;
   });
 
-  // Compute live status when viewing real current day
   if (isRealToday && Number.isFinite(nowMinutes)) {
     let foundCurrent = false;
     let foundNext = false;
@@ -288,7 +395,7 @@ export async function fetchAppData({ forceNetwork = false } = {}) {
 
   const [planningRes, exercisesRes] = await Promise.allSettled([
     fetch('./data/planning.json', fetchOpts),
-    fetch('./data/exercises.json'),
+    fetch('./data/exercises.json', fetchOpts),
   ]);
 
   let exerciseData = { exercices: [] };
@@ -307,7 +414,7 @@ export async function fetchAppData({ forceNetwork = false } = {}) {
       planning: null,
       libraryMap,
       exerciseList,
-      error: 'Impossible de charger le fichier de planning.',
+      error: 'Impossible de charger le planning pour le moment.',
     };
   }
 

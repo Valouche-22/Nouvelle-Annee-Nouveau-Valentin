@@ -8,6 +8,8 @@ const DAYS_FR = [
   'samedi',
 ];
 
+const DAYS_SHORT_FR = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+
 const MONTHS_FR = [
   'janvier',
   'février',
@@ -72,6 +74,17 @@ export function addDays(isoStr, delta) {
   return toLocalISODate(dt);
 }
 
+export function getShortDayLabel(isoStr) {
+  const dt = parseISODate(isoStr);
+  if (!dt) return '';
+  return DAYS_SHORT_FR[dt.getDay()];
+}
+
+export function getDayNumber(isoStr) {
+  const dt = parseISODate(isoStr);
+  return dt ? dt.getDate() : null;
+}
+
 export function formatDayTitle(isoStr, { includeYear = false } = {}) {
   const dt = parseISODate(isoStr);
   if (!dt) return isoStr || '';
@@ -92,6 +105,27 @@ export function formatShortDate(isoStr, { includeYear = false } = {}) {
   return includeYear
     ? `${dayNum} ${month} ${dt.getFullYear()}`
     : `${dayNum} ${month}`;
+}
+
+export function formatMonthLabel(monthKey) {
+  if (typeof monthKey !== 'string' || !/^\d{4}-\d{2}$/.test(monthKey)) {
+    return monthKey || '';
+  }
+  const [y, m] = monthKey.split('-').map(Number);
+  const month = MONTHS_FR[m - 1];
+  return month ? `${month} ${y}` : monthKey;
+}
+
+export function isLastDayOfMonth(isoStr) {
+  const next = addDays(isoStr, 1);
+  return Boolean(next && next.endsWith('-01'));
+}
+
+export function getPreviousMonthKey(isoStr) {
+  const dt = parseISODate(isoStr);
+  if (!dt) return null;
+  const prev = new Date(dt.getFullYear(), dt.getMonth() - 1, 1);
+  return `${prev.getFullYear()}-${pad2(prev.getMonth() + 1)}`;
 }
 
 export function timeToMinutes(hhmm) {
@@ -127,7 +161,7 @@ export function getNowMinutes(now = new Date()) {
 export function getWeekDates(referenceIso) {
   const dt = parseISODate(referenceIso);
   if (!dt) return [];
-  const dayOfWeek = dt.getDay(); // 0 = Sun, 1 = Mon
+  const dayOfWeek = dt.getDay();
   const offsetToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
   const monday = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + offsetToMonday);
 

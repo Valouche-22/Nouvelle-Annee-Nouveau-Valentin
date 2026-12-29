@@ -1,10 +1,50 @@
 import { escapeHtml } from './ui.js';
 
 function wrapSvg(label, inner) {
-  return `<svg class="ex-svg" viewBox="0 0 300 176" role="img" aria-label="Animation : ${escapeHtml(label)}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+  return `<svg class="ex-svg" viewBox="0 0 300 176" role="img" aria-label="Illustration animée : ${escapeHtml(label)}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
 }
 
 const ANIMATIONS = {
+  'echauffement-epaules': () => `
+    <line class="floor" x1="56" y1="154" x2="244" y2="154" />
+    <line class="body-limb" x1="144" y1="104" x2="140" y2="150" />
+    <line class="body-limb" x1="156" y1="104" x2="160" y2="150" />
+    <line class="body-torso" x1="150" y1="58" x2="150" y2="104" />
+    <circle class="body-head" cx="150" cy="38" r="11" />
+    <circle class="accent-cue" cx="114" cy="66" r="24" />
+    <circle class="accent-cue" cx="186" cy="66" r="24" />
+    <g class="anim-warmup-arm-l">
+      <line class="body-limb" x1="138" y1="66" x2="108" y2="66" />
+    </g>
+    <g class="anim-warmup-arm-r">
+      <line class="body-limb" x1="162" y1="66" x2="192" y2="66" />
+    </g>
+  `,
+
+  'etirement-haut-corps': () => `
+    <line class="floor" x1="56" y1="154" x2="244" y2="154" />
+    <g class="anim-stretch-breathe" style="transform-origin: 150px 100px">
+      <line class="body-limb" x1="144" y1="104" x2="140" y2="150" />
+      <line class="body-limb" x1="156" y1="104" x2="160" y2="150" />
+      <line class="body-torso" x1="150" y1="58" x2="150" y2="104" />
+      <circle class="body-head" cx="150" cy="38" r="11" />
+      <polyline class="body-limb" points="140,64 102,52 94,70" />
+      <polyline class="body-limb" points="160,64 198,52 206,70" />
+      <path class="accent-cue" d="M104 42 Q150 20 196 42" />
+    </g>
+  `,
+
+  'etirement-dos': () => `
+    <line class="floor" x1="36" y1="148" x2="264" y2="148" />
+    <g class="anim-stretch-breathe" style="transform-origin: 150px 134px">
+      <polyline class="body-limb" points="78,142 114,142 104,116" />
+      <path class="body-torso" d="M106 116 Q142 104 176 128" />
+      <circle class="body-head" cx="188" cy="134" r="10" />
+      <line class="body-limb" x1="172" y1="130" x2="236" y2="142" />
+      <path class="accent-cue" d="M124 94 Q152 86 182 104" />
+    </g>
+  `,
+
   pompes: () => `
     <line class="floor" x1="36" y1="148" x2="264" y2="148" />
     <path class="accent-cue" d="M236 86 L236 122 M231 116 L236 123 L241 116" />
@@ -233,31 +273,6 @@ const ANIMATIONS = {
       <circle class="body-head" cx="68" cy="126" r="10.5" />
       <polyline class="body-limb" points="96,130 82,110 72,116" />
     </g>
-  `,
-
-  'releves-jambes': () => `
-    <line class="floor" x1="36" y1="146" x2="264" y2="146" />
-    <line class="body-torso" x1="88" y1="138" x2="146" y2="138" />
-    <circle class="body-head" cx="70" cy="134" r="10.5" />
-    <line class="body-limb-back" x1="100" y1="142" x2="146" y2="142" />
-    <path class="accent-cue" d="M214 128 A 66 66 0 0 0 166 72" />
-    <g class="anim-legraise-legs">
-      <line class="body-limb" x1="146" y1="138" x2="226" y2="136" />
-    </g>
-  `,
-
-  'mountain-climbers': () => `
-    <line class="floor" x1="36" y1="146" x2="264" y2="146" />
-    <line class="body-torso" x1="138" y1="104" x2="202" y2="86" />
-    <circle class="body-head" cx="222" cy="76" r="11" />
-    <line class="body-limb" x1="202" y1="88" x2="204" y2="142" />
-    <g class="anim-climber-leg2">
-      <line class="body-limb-back" x1="138" y1="104" x2="78" y2="142" />
-    </g>
-    <g class="anim-climber-leg1">
-      <line class="body-limb" x1="138" y1="104" x2="78" y2="142" />
-    </g>
-    <path class="accent-cue" d="M126 132 L162 126" />
   `,
 
   'dead-bug': () => `

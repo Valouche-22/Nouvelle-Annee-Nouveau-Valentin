@@ -4,8 +4,9 @@ const KEYS = {
   theme: 'valentin.theme',
   sound: 'valentin.workoutSound',
   history: 'valentin.workoutHistory',
+  pausedWorkout: 'valentin.pausedWorkout',
+  seenRecaps: 'valentin.seenMonthlyRecaps',
   groceryPrefix: 'valentin.groceries.',
-  mealPrefix: 'valentin.meal.',
 };
 
 const memoryFallback = new Map();
@@ -97,24 +98,6 @@ export function clearGroceryChecks(dateIso) {
   removeRaw(`${KEYS.groceryPrefix}${dateIso}`);
 }
 
-export function getMealChecks(dateIso) {
-  if (!dateIso) return {};
-  const data = readJson(`${KEYS.mealPrefix}${dateIso}`, {});
-  return data && typeof data === 'object' ? data : {};
-}
-
-export function toggleMealIngredient(dateIso, indexKey) {
-  if (!dateIso) return {};
-  const current = getMealChecks(dateIso);
-  if (current[indexKey]) {
-    delete current[indexKey];
-  } else {
-    current[indexKey] = true;
-  }
-  writeRaw(`${KEYS.mealPrefix}${dateIso}`, JSON.stringify(current));
-  return current;
-}
-
 export function getWorkoutHistory() {
   const list = readJson(KEYS.history, []);
   if (!Array.isArray(list)) return [];
@@ -134,10 +117,10 @@ export function saveWorkoutSession(entry) {
     dureeSecondes: Math.max(0, Math.round(Number(entry.dureeSecondes) || 0)),
     exercicesFaits: Number(entry.exercicesFaits) || 0,
     exercicesTotal: Number(entry.exercicesTotal) || 0,
+    caloriesEstimees: Math.max(0, Math.round(Number(entry.caloriesEstimees) || 0)),
     termineLe: entry.termineLe || new Date().toISOString(),
   };
 
-  // Replace previous entry for the exact same date & title if re-logged
   const existingIdx = list.findIndex(
     (item) => item.date === record.date && item.titre === record.titre
   );
@@ -147,13 +130,41 @@ export function saveWorkoutSession(entry) {
     list.unshift(record);
   }
 
-  writeRaw(KEYS.history, JSON.stringify(list.slice(0, 120)));
+  writeRaw(KEYS.history, JSON.stringify(list.slice(0, 180)));
   return getWorkoutHistory();
 }
 
 export function isWorkoutDoneOnDate(dateIso) {
   if (!dateIso) return false;
   return getWorkoutHistory().some((item) => item.date === dateIso);
+}
+
+export function getPausedWorkout(dateIso = null) {
+  const saved = readJson(KEYS.pausedWorkout, null);
+  if (!saved || typeof saved !== 'object' || !saved.date) return null;
+  if (dateIso && saved.date !== dateIso) return null;
+  return saved;
+}
+
+export function savePausedWorkout(snapshot) {
+  if (!snapshot || !snapshot.date) return;
+  writeRaw(KEYS.pausedWorkout, JSON.stringify(snapshot));
+}
+
+export function clearPausedWorkout() {
+  removeRaw(KEYS.pausedWorkout);
+}
+
+export function getSeenMonthlyRecaps() {
+  const data = readJson(KEYS.seenRecaps, {});
+  return data && typeof data === 'object' ? data : {};
+}
+
+export function markMonthlyRecapSeen(monthKey) {
+  if (!monthKey) return;
+  const current = getSeenMonthlyRecaps();
+  current[monthKey] = true;
+  writeRaw(KEYS.seenRecaps, JSON.stringify(current));
 }
 
 export function computeWeeklyStats(referenceIso, history = getWorkoutHistory()) {
@@ -168,19 +179,18 @@ export function computeWeeklyStats(referenceIso, history = getWorkoutHistory()) 
 
   const countThisWeek = days.filter((d) => d.done).length;
   const totalSessions = history.length;
-
-  // Count distinct active weeks with at least 1 workout in the last 8 weeks
-  const uniqueDates = [...doneDateSet].sort().reverse();
-  const recentWeeks = new Set();
-  for (const iso of uniqueDates) {
-    const wk = getWeekDates(iso);
-    if (wk[0]) recentWeeks.add(wk[0].iso);
-  }
+  const totalCaloriesEstimees = history.reduce((sum, entry) => {
+    const kcal =
+      Number(entry.caloriesEstimees) > 0
+        ? Number(entry.caloriesEstimees)
+        : Math.round(((Number(entry.dureeSecondes) || 0) / 60) * 5.2);
+    return sum + kcal;
+  }, 0);
 
   return {
     days,
     countThisWeek,
     totalSessions,
-    activeWeeks: recentWeeks.size,
+    totalCaloriesEstimees,
   };
 }

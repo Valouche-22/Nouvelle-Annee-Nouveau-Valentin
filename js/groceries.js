@@ -18,7 +18,6 @@ export function renderGroceriesSection(day, checkedMap) {
 
   const locationParts = [courses.magasin, courses.arret].filter(Boolean).join(' · ');
 
-  // Group by rayon while preserving order of appearance
   const groups = [];
   const groupIndex = new Map();
   courses.articles.forEach((article, idx) => {
@@ -68,7 +67,7 @@ export function renderGroceriesSection(day, checkedMap) {
   return `
     <section id="section-courses" class="day-section" aria-labelledby="heading-courses">
       <div class="section-header">
-        <h2 id="heading-courses" class="section-kicker">Courses</h2>
+        <h2 id="heading-courses" class="section-kicker section-kicker--meal">Courses</h2>
         ${slotLabel ? `<span class="section-meta tabular">${escapeHtml(slotLabel)}</span>` : ''}
       </div>
 
@@ -103,7 +102,7 @@ export function renderGroceriesSection(day, checkedMap) {
       </div>
 
       <div class="grocery-footer">
-        <span class="tabular">Budget cible : max ${escapeHtml(String(stats.budgetMax))} € · 1 grand sac</span>
+        <span class="tabular">Budget cible : 40 à ${escapeHtml(String(stats.budgetMax))} € · 1 grand sac</span>
         <button
           type="button"
           class="btn--ghost"

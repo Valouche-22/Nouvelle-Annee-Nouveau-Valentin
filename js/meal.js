@@ -1,22 +1,25 @@
 import { formatTimeDisplay } from './date.js';
 import { escapeHtml } from './ui.js';
 
-export function renderMealSection(day, mealChecks = {}) {
+export function renderMealSection(day) {
   const repas = day?.repas;
   if (!repas || !repas.nom) {
     return '';
   }
 
-  const metaItems = [];
+  const pills = [];
   if (Number(repas.tempsPreparation) > 0) {
-    metaItems.push(`<span>Préparation <strong class="tabular">${repas.tempsPreparation} min</strong></span>`);
+    pills.push(`<span class="tag-pill tabular">Prép. ${repas.tempsPreparation} min</span>`);
   }
   if (Number(repas.tempsCuisson) > 0) {
-    metaItems.push(`<span>Cuisson <strong class="tabular">${repas.tempsCuisson} min</strong></span>`);
+    pills.push(`<span class="tag-pill tabular">Cuisson ${repas.tempsCuisson} min</span>`);
+  }
+  if (Number(repas.calories) > 0) {
+    pills.push(`<span class="tag-pill tabular">~${escapeHtml(String(repas.calories))} kcal (est.)</span>`);
   }
   if (Number(repas.proteines) > 0) {
-    metaItems.push(
-      `<span class="meal-meta-strong tabular">~${escapeHtml(String(repas.proteines))} g protéines</span>`
+    pills.push(
+      `<span class="tag-pill tag-pill--teal tabular">~${escapeHtml(String(repas.proteines))} g protéines</span>`
     );
   }
 
@@ -24,29 +27,21 @@ export function renderMealSection(day, mealChecks = {}) {
   const ingredientsHtml =
     ingredients.length > 0
       ? `
-        <h4 class="meal-block-title">Ingrédients · 1 personne</h4>
-        <div class="ingredient-list">
+        <h4 class="meal-block-title">Ingrédients (1 personne)</h4>
+        <ul class="ingredient-list">
           ${ingredients
-            .map((ing, idx) => {
-              const key = `ing-${idx}`;
-              const used = Boolean(mealChecks[key]);
+            .map((ing) => {
               const name = typeof ing === 'string' ? ing : ing.nom || '';
               const qty = typeof ing === 'object' ? ing.quantite || '' : '';
               return `
-                <button
-                  type="button"
-                  class="ingredient-row ${used ? 'is-used' : ''}"
-                  data-meal-ingredient="${escapeHtml(key)}"
-                  data-meal-date="${escapeHtml(day.date)}"
-                  aria-pressed="${used ? 'true' : 'false'}"
-                >
+                <li class="ingredient-row">
                   <span class="ingredient-name">${escapeHtml(name)}</span>
                   ${qty ? `<span class="ingredient-qty tabular">${escapeHtml(qty)}</span>` : ''}
-                </button>
+                </li>
               `;
             })
             .join('')}
-        </div>
+        </ul>
       `
       : '';
 
@@ -73,13 +68,13 @@ export function renderMealSection(day, mealChecks = {}) {
   return `
     <section id="section-repas" class="day-section" aria-labelledby="heading-repas">
       <div class="section-header">
-        <h2 id="heading-repas" class="section-kicker">Repas du soir</h2>
+        <h2 id="heading-repas" class="section-kicker section-kicker--meal">Repas du soir</h2>
         ${repas.heure ? `<span class="section-meta tabular">${escapeHtml(formatTimeDisplay(repas.heure))}</span>` : ''}
       </div>
 
       <h3 class="section-title">${escapeHtml(repas.nom)}</h3>
 
-      ${metaItems.length > 0 ? `<div class="meal-meta-row">${metaItems.join('')}</div>` : ''}
+      ${pills.length > 0 ? `<div class="meta-pills">${pills.join('')}</div>` : ''}
       ${repas.note ? `<p class="section-note">${escapeHtml(repas.note)}</p>` : ''}
 
       ${ingredientsHtml}

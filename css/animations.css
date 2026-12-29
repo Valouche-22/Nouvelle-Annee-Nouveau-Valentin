@@ -1,4 +1,4 @@
-/* Cohesive Architectural Vector Exercise Animations */
+/* Clear Vector Exercise Animations */
 .ex-svg {
   width: 100%;
   max-width: 300px;
@@ -9,7 +9,7 @@
 
 .ex-svg .floor {
   stroke: var(--border-strong);
-  stroke-width: 1.5;
+  stroke-width: 2;
   stroke-linecap: round;
 }
 
@@ -51,7 +51,7 @@
 
 .ex-svg .accent-cue {
   stroke: var(--accent);
-  stroke-width: 2;
+  stroke-width: 2.2;
   fill: none;
   stroke-linecap: round;
   stroke-dasharray: 4 4;
@@ -66,12 +66,38 @@
 
 .ex-svg .accent-pulse {
   stroke: var(--accent);
-  stroke-width: 2.5;
+  stroke-width: 2.6;
   fill: none;
   stroke-linecap: round;
 }
 
-/* 1. Push-ups (classic, inclined, declined, diamond) */
+/* Warm-up shoulder circles */
+.anim-warmup-arm-l {
+  transform-origin: 138px 66px;
+  animation: warmup-circle 2.4s linear infinite;
+}
+
+.anim-warmup-arm-r {
+  transform-origin: 162px 66px;
+  animation: warmup-circle 2.4s linear infinite reverse;
+}
+
+@keyframes warmup-circle {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Cool-down gentle breathing stretch */
+.anim-stretch-breathe {
+  animation: stretch-breathe 3.4s ease-in-out infinite;
+}
+
+@keyframes stretch-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+/* 1. Push-ups */
 .anim-pushup-body {
   transform-origin: 76px 142px;
   animation: pushup-pivot 2.6s ease-in-out infinite;
@@ -92,7 +118,6 @@
   50% { transform: scaleY(0.54); }
 }
 
-/* Inclined push-up */
 .anim-incline-body {
   transform-origin: 74px 146px;
   animation: incline-pivot 2.6s ease-in-out infinite;
@@ -103,7 +128,6 @@
   50% { transform: rotate(13deg); }
 }
 
-/* Declined push-up */
 .anim-decline-body {
   transform-origin: 78px 104px;
   animation: decline-pivot 2.6s ease-in-out infinite;
@@ -124,7 +148,7 @@
   50% { transform: translateY(22px); }
 }
 
-/* 3. Biceps Curl / Hammer Curl */
+/* 3. Biceps / Hammer Curl */
 .anim-curl-forearm {
   transform-origin: 152px 86px;
   animation: curl-flex 2.2s ease-in-out infinite;
@@ -146,7 +170,7 @@
   50% { transform: rotate(-112deg); }
 }
 
-/* 5. Bent-over Row (bag / dumbbells) */
+/* 5. Bent-over Row */
 .anim-row-arm {
   animation: row-pull 2.3s ease-in-out infinite;
 }
@@ -177,7 +201,7 @@
   45%, 55% { transform: rotate(14deg); }
 }
 
-/* 7. Reverse Fly (Oiseau) & Lateral Raises */
+/* 7. Reverse Fly & Lateral Raises */
 .anim-raise-left {
   transform-origin: 138px 66px;
   animation: raise-l 2.4s ease-in-out infinite;
@@ -208,7 +232,7 @@
   50% { transform: translateY(-34px); }
 }
 
-/* 9. Plank (Gainage) & Side Plank */
+/* 9. Plank & Side Plank */
 .anim-plank-breath {
   animation: plank-hold 3.2s ease-in-out infinite;
 }
@@ -238,34 +262,7 @@
   50% { transform: rotate(34deg); }
 }
 
-/* 11. Leg Raises (Lower Abs) */
-.anim-legraise-legs {
-  transform-origin: 146px 138px;
-  animation: leg-lift 2.8s ease-in-out infinite;
-}
-
-@keyframes leg-lift {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-76deg); }
-}
-
-/* 12. Mountain Climbers */
-.anim-climber-leg1 {
-  transform-origin: 138px 104px;
-  animation: climber-drive 1.2s ease-in-out infinite;
-}
-
-.anim-climber-leg2 {
-  transform-origin: 138px 104px;
-  animation: climber-drive 1.2s ease-in-out -0.6s infinite;
-}
-
-@keyframes climber-drive {
-  0%, 100% { transform: translateX(0px) rotate(0deg); }
-  50% { transform: translateX(34px) translateY(-10px) rotate(-26deg); }
-}
-
-/* 13. Dead Bug */
+/* 11. Dead Bug */
 .anim-deadbug-arm {
   transform-origin: 118px 132px;
   animation: deadbug-arm-ext 2.8s ease-in-out infinite;
@@ -286,7 +283,7 @@
   50% { transform: rotate(56deg); }
 }
 
-/* 14. Generic fallback pulse */
+/* Generic fallback */
 .anim-generic-motion {
   animation: generic-breathe 2.4s ease-in-out infinite;
 }

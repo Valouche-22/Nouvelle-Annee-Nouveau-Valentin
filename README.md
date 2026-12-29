@@ -2,214 +2,209 @@
 
 > **Application en ligne (GitHub Pages) :** **[https://valouche-22.github.io/Nouvelle-Annee-Nouveau-Valentin/](https://valouche-22.github.io/Nouvelle-Annee-Nouveau-Valentin/)**
 
-Application web mobile-first destinée au quotidien de Valentin (L1 Licence professorat des écoles à Arradon) : emploi du temps universitaire, trajets, séances de musculation guidées (haut du corps et abdos), courses au Super U d'Arradon et repas du soir.
+Application web mobile-first pensée pour le quotidien de Valentin (L1 Licence professorat des écoles, studio à Arradon la semaine, retour à Pordic le week-end) : emploi du temps universitaire, trajets bus utiles, séances de musculation guidées (haut du corps et abdos), courses Super U Arradon et repas du soir végétariens.
 
 ---
 
-## Principes et règles métier
+## Règles métier intégrées
 
 - **Aucune donnée codée en dur** : tout le contenu quotidien vit dans [`data/planning.json`](data/planning.json).
-- **Toujours deux jours affichés** : le jour actuel (`Aujourd'hui`) et le lendemain (`Demain`).
-- **Date d'entrée en vigueur** : lundi **4 janvier 2027** (cours, courses et repas du soir).
-- **Début du sport** : jeudi **7 janvier 2027** (`sportDebut: "2027-01-07"`). Avant cette date, aucune séance de sport n'est affichée, même si un bloc `sport` figurait dans les données.
-- **Ce qui est volontairement exclu** : aucun exercice de jambes, aucun repas du midi, aucun compte utilisateur, aucun tracker.
-- **Fonctionnement hors ligne** : PWA légère (`manifest.webmanifest` + `sw.js`). L'application reste consultable dans le bus ou au Super U sans réseau ; les cases cochées des courses et l'historique des séances sont enregistrés localement (`localStorage`).
+- **Alimentation sans viande** : aucun produit carné ni charcuterie dans les repas ou les courses (et pas de poisson en première semaine). Protéines via œufs, produits laitiers (fromage blanc, feta), légumineuses (lentilles corail, pois chiches, haricots rouges) et tofu.
+- **Repas du soir uniquement** : le midi est géré hors application (rien d'affiché ni calculé sur le midi).
+- **Haut du corps et abdos uniquement** : pectoraux, bras (biceps/triceps), dos, épaules et abdos. **Aucun exercice de jambes** nulle part.
+- **Calories & protéines (estimations)** : chaque dîner affiche ses calories et protéines estimées ; chaque séance affiche les calories dépensées estimées. Aucun total journée inventé.
+- **Démarrage & navigation première semaine temporaire** :
+  - Avant le **lundi 4 janvier 2027**, la page d'accueil ouvre directement le lundi 4 janvier sans écran vide.
+  - Du **4 au 10 janvier 2027**, une barre de 7 jours (`Lun 4` → `Dim 10`) permet de naviguer dans toute la semaine (et les pastilles de la semaine dans **Suivi** sont cliquables).
+  - **À partir du lundi 11 janvier 2027** (`date > finSemaineLancement`), cette barre disparaît automatiquement sans toucher au code pour revenir au fonctionnement normal **Aujourd'hui / Demain** mis à jour chaque matin par Muse.
+- **Début du sport** : jeudi **7 janvier 2027** (`sportDebut: "2027-01-07"`). Avant cette date, aucune séance n'est affichée.
+- **Récap de fin de mois** : une fenêtre récapitulative s'ouvre automatiquement **uniquement le dernier jour du mois ou le 1er du mois suivant**, une seule fois par mois, à partir de l'historique local réel (séances faites, calories dépensées estimées, fourchette prudente de perte de gras estimée en précisant que la balance peut peu bouger si la masse musculaire augmente). Impossible à ouvrir en avance depuis l'interface normale.
+- **Hors ligne (PWA)** : `sw.js` met en cache l'interface tout en privilégiant toujours le réseau (`network-first`) pour `data/planning.json` afin que chaque mise à jour de Muse apparaisse immédiatement dès qu'il y a du réseau.
 
 ---
 
 ## Format de `data/planning.json` (guide pour Muse)
 
-Chaque matin à **6 h 00**, Muse met à jour uniquement le fichier [`data/planning.json`](data/planning.json) puis pousse le commit sur la branche `main`.
-
-### Structure racine
+### Objet racine
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
-| `version` | `number` | Oui | Version du schéma (`1`). |
-| `misAJourLe` | `string` | Non | Horodatage ISO de la dernière mise à jour (ex. `"2027-01-07T06:00:00+01:00"`). |
-| `sportDebut` | `string` | Non | Date ISO à partir de laquelle les séances sont affichées (par défaut `"2027-01-07"`). |
-| `jours` | `Array<Jour>` | Oui | Liste des journées disponibles (en pratique : aujourd'hui et demain). |
+| `version` | `number` | Oui | Version du schéma (`2`). |
+| `misAJourLe` | `string` | Non | Horodatage ISO de la mise à jour (ex. `"2027-01-11T06:00:00+01:00"`). |
+| `debutApplication` | `string` | Non | Date d'entrée en vigueur (`"2027-01-04"` par défaut). |
+| `finSemaineLancement` | `string` | Non | Fin de la navigation semaine temporaire (`"2027-01-10"` par défaut). |
+| `sportDebut` | `string` | Non | Date à partir de laquelle le sport est affiché (`"2027-01-07"` par défaut). |
+| `jours` | `Array<Jour>` | Oui | Liste des journées (toute la 1re semaine du 4 au 10 janv., puis aujourd'hui + demain à partir du 11 janv.). |
 
 ### Objet `Jour` (élément de `jours[]`)
 
-Chaque bloc optionnel (`cours`, `trajets`, `courses`, `sport`, `repas`) peut être mis à `null` ou omis : l'interface n'affichera jamais de section vide.
+Tout bloc absent ou à `null` (`cours`, `trajets`, `courses`, `sport`, `repas`) est simplement masqué sans jamais laisser de section vide.
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
-| `date` | `string` | **Oui** | Date locale au format strict `YYYY-MM-DD` (ex. `"2027-01-07"`). |
-| `lieu` | `string` | Non | Ville ou contexte affiché en en-tête (ex. `"Arradon"` ou `"Pordic"`). |
+| `date` | `string` | **Oui** | Date locale au format strict `YYYY-MM-DD`. |
+| `lieu` | `string` | Non | `"Arradon"` la semaine, `"Pordic"` le week-end. |
 | `cours` | `Array<Cours>` | Non | Cours universitaires du jour. |
-| `trajets` | `Array<Trajet>` | Non | Déplacements ou bus utiles (ex. trajet vers l'arrêt La Brèche). |
-| `courses` | `Courses \| null` | Non | Créneau et liste de courses Super U. |
-| `sport` | `Sport \| null` | Non | Séance de musculation du jour (à partir du `2027-01-07`). |
-| `repas` | `Repas \| null` | Non | Recette du repas du soir uniquement (pour 1 personne). |
+| `trajets` | `Array<Trajet>` | Non | Trajets bus utiles (ex. Kicéo ligne 4, arrêt La Brèche). |
+| `courses` | `Courses \| null` | Non | Créneau et liste Courses U (Super U Arradon). |
+| `sport` | `Sport \| null` | Non | Séance guidée (à partir du `2027-01-07`, soir ou matin, jamais le midi sauf très longue pause). |
+| `repas` | `Repas \| null` | Non | Repas du soir végétarien pour 1 personne uniquement. |
 
-### Bloc `cours[]` et `trajets[]`
-
-| Champ | Type | Obligatoire | Description |
-| --- | --- | --- | --- |
-| `debut` | `string` | Oui | Heure de début au format 24 h `HH:MM` (ex. `"08:30"`). |
-| `fin` | `string` | Non | Heure de fin `HH:MM` (ex. `"10:30"`). |
-| `titre` | `string` | Oui | Intitulé du cours ou du trajet. |
-| `lieu` | `string` | Non | Salle, bâtiment ou arrêt de bus (ex. `"Bât. B · Salle 204"`). |
-| `type` | `string` | Non | Étiquette courte pour les cours (ex. `"CM"`, `"TD"`). |
-
-### Bloc `courses`
+### `cours[]` et `trajets[]`
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
-| `debut` | `string` | Oui | Heure prévue de début des courses (`HH:MM`). |
-| `fin` | `string` | Non | Heure prévue de fin (`HH:MM`). |
-| `magasin` | `string` | Non | Nom du magasin (ex. `"Super U Arradon"`). |
-| `arret` | `string` | Non | Arrêt de bus associé (ex. `"Arrêt La Brèche"`). |
-| `budgetMax` | `number` | Non | Plafond indicatif en euros (par défaut `50`, cible `40` à `50 €`). |
-| `note` | `string` | Non | Précision courte (ex. volume dans un grand sac). |
-| `articles` | `Array<Article>` | **Oui** | Liste des produits à acheter. |
+| `debut` | `string` | Oui | Heure de début (`HH:MM`). |
+| `fin` | `string` | Non | Heure de fin (`HH:MM`). |
+| `titre` | `string` | Oui | Intitulé exact du cours ou du trajet. |
+| `enseignant` | `string` | Non | Nom de l'enseignant si connu. |
+| `lieu` | `string` | Non | Salle ou arrêt de bus **uniquement si connu** (ne jamais inventer). |
+| `type` | `string` | Non | Étiquette courte (`"CM"`, `"TD"`, `"Évaluation"`). |
 
-Chaque élément de `articles[]` :
-
-| Champ | Type | Obligatoire | Description |
-| --- | --- | --- | --- |
-| `id` | `string` | Recommandé | Identifiant stable unique dans la journée (sert à mémoriser la case cochée dans `localStorage`). |
-| `nom` | `string` | **Oui** | Nom du produit. |
-| `quantite` | `string` | Non | Quantité ou conditionnement (ex. `"600 g (4 filets)"`). |
-| `prix` | `number` | Non | Prix estimé en euros (nombre décimal, ex. `7.8`). |
-| `rayon` | `string` | Non | Rayon du magasin pour regrouper la liste (ex. `"Frais"`, `"Épicerie"`). |
-
-### Bloc `sport`
+### `courses`
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
-| `debut` | `string` | Oui | Heure de début (`HH:MM`), le soir ou éventuellement le matin. |
-| `fin` | `string` | Non | Heure de fin (`HH:MM`) ; calculée automatiquement via `debut + dureeEstimee` si absente. |
-| `dureeEstimee` | `number` | Non | Durée estimée en minutes (par défaut `30`). |
-| `titre` | `string` | Non | Titre court de la séance (ex. `"Pectoraux, bras et abdos"`). |
-| `groupes` | `Array<string>` | Non | Groupes musculaires ciblés (ex. `["Pectoraux", "Bras", "Abdos"]`). |
-| `note` | `string` | Non | Consigne générale ou échauffement rapide. |
-| `exercices` | `Array<Exercice>` | **Oui** | Liste ordonnée des exercices de la séance. |
+| `debut` / `fin` | `string` | Oui / Non | Créneau prévu (`HH:MM`). |
+| `magasin` | `string` | Non | Ex. `"Super U Arradon"`. |
+| `arret` | `string` | Non | Ex. `"Arrêt La Brèche (ligne 4)"`. |
+| `budgetMax` | `number` | Non | Plafond indicatif en euros (`50` par défaut ; viser `40` à `50 €`). |
+| `note` | `string` | Non | Précision courte (volume 1 grand sac, contenu couvert). |
+| `articles` | `Array<Article>` | **Oui** | Produits sans viande (`{ id, nom, quantite, prix, rayon }`). |
 
-Chaque élément de `exercices[]` peut :
-1. **Réutiliser un exercice de [`data/exercises.json`](data/exercises.json)** via son `id` (et surcharger uniquement `series`, `reps`, `duree`, `repos`, `charge` ou `consigne`), **ou**
-2. **Définir un nouvel exercice libre** directement dans `planning.json` (`nom`, `type`, `series`, `reps` ou `duree`, `repos`, `consigne`, et optionnellement `animation` ou `illustration`).
+### `sport`
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
-| `id` | `string` | Si bibliothèque | Identifiant d'un exercice présent dans `data/exercises.json`. |
-| `nom` | `string` | Si personnalisé | Nom affiché à l'écran (optionnel si `id` existe dans la bibliothèque). |
-| `groupe` | `string` | Non | Groupe musculaire affiché (`"Pectoraux"`, `"Bras"`, `"Dos"`, `"Épaules"`, `"Abdos"`). |
-| `type` | `"reps" \| "duree"` | Non | Mode répétitions à valider ou minuteur en secondes. |
-| `series` | `number` | Non | Nombre de séries (ex. `4`). |
-| `reps` | `number` | Si `"reps"` | Nombre de répétitions par série (ex. `12`). |
-| `duree` | `number` | Si `"duree"` | Durée d'une série en secondes (ex. `40`). |
-| `repos` | `number` | Non | Temps de repos en secondes après chaque série (ex. `60`). |
-| `charge` | `string` | Non | Indication optionnelle de charge (ex. `"Sac 6 kg"`). |
-| `consigne` | `string` | Non | Position, mouvement et point de vigilance. |
-| `animation` | `string` | Non | Clé d'animation SVG intégrée (voir tableau ci-dessous) ; sinon animation générique propre. |
-| `illustration` | `string` | Non | Chemin relatif ou URL d'une image/GIF si Muse souhaite fournir un visuel personnalisé. |
+| `debut` / `fin` | `string` | Oui / Non | Heure prévue (`fin` calculée automatiquement via `debut + dureeEstimee` si omise). |
+| `dureeEstimee` | `number` | Non | Durée estimée en minutes (`25` à `40` min pour une reprise). |
+| `caloriesEstimees` | `number` | Recommandé | Dépense énergétique estimée prudente en kcal (ex. `165`). |
+| `titre` | `string` | Non | Titre de la séance. |
+| `groupes` | `Array<string>` | Non | Groupes ciblés (`"Pectoraux"`, `"Bras"`, `"Dos"`, `"Épaules"`, `"Abdos"`). |
+| `note` | `string` | Non | Conseil d'exécution ou progression prévue. |
+| `echauffement` | `Array<Exercice>` | Non | Étapes d'échauffement (un échauffement haut du corps est ajouté par défaut si omis). |
+| `exercices` | `Array<Exercice>` | **Oui** | Exercices principaux (par `id` de `data/exercises.json` ou définis librement en ligne). |
+| `retourAuCalme` | `Array<Exercice>` | Non | Étirements de fin (un retour au calme est ajouté par défaut si omis). |
 
-### Bloc `repas` (repas du soir uniquement)
+Chaque exercice accepte : `id`, `nom`, `groupe`, `type` (`"reps"` ou `"duree"`), `series`, `reps` ou `duree` (en secondes), `repos` (secondes), `charge`, `consigne`, `animation` ou `illustration`.
+
+### `repas` (dîner uniquement, sans viande)
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
-| `heure` | `string` | Non | Heure indicative dans la chronologie (`"19:30"` par défaut). |
+| `heure` | `string` | Non | Heure indicative (`"19:30"` par défaut). |
 | `nom` | `string` | **Oui** | Nom du plat. |
-| `tempsPreparation` | `number` | Non | Temps de préparation en minutes. |
-| `tempsCuisson` | `number` | Non | Temps de cuisson en minutes. |
-| `proteines` | `number` | Non | Apport approximatif en grammes de protéines (ex. `48`). |
-| `note` | `string` | Non | Indication pratique (poêle unique, conservation, etc.). |
-| `ingredients` | `Array<{ nom, quantite }>` | Non | Liste des ingrédients pour **1 personne**. |
+| `tempsPreparation` | `number` | Non | Minutes de préparation. |
+| `tempsCuisson` | `number` | Non | Minutes de cuisson. |
+| `calories` | `number` | Recommandé | Calories estimées du dîner (kcal). |
+| `proteines` | `number` | Recommandé | Protéines estimées du dîner (g). |
+| `note` | `string` | Non | Astuce pratique (conservation, réutilisation le lendemain). |
+| `ingredients` | `Array<{ nom, quantite }>` | Non | Ingrédients pour 1 personne. |
 | `etapes` | `Array<string>` | Non | Étapes courtes dans l'ordre. |
 
 ---
 
-## Exemple complet d'une journée (avec sport, courses et repas)
+## Exemples complets
+
+### Exemple 1 — Journée complète (cours, courses, séance et dîner)
 
 ```json
 {
-  "date": "2027-01-07",
+  "date": "2027-01-11",
   "lieu": "Arradon",
   "cours": [
     {
-      "debut": "08:30",
-      "fin": "10:30",
-      "titre": "Didactique des mathématiques",
-      "lieu": "Bât. B · Salle 108",
-      "type": "CM"
-    },
-    {
-      "debut": "14:00",
-      "fin": "16:30",
-      "titre": "Connaissance du système éducatif",
-      "lieu": "Amphi A",
+      "debut": "09:00",
+      "fin": "12:00",
+      "titre": "Français (Grammaire)",
+      "enseignant": "E. Verre",
       "type": "CM"
     }
   ],
   "trajets": [
     {
-      "debut": "16:35",
-      "fin": "16:50",
-      "titre": "Bus vers Super U Arradon",
-      "lieu": "Descente arrêt La Brèche"
+      "debut": "14:00",
+      "fin": "14:15",
+      "titre": "Bus Kicéo ligne 4 vers Super U Arradon",
+      "lieu": "Arrêt La Brèche"
     }
   ],
   "courses": {
-    "debut": "16:50",
-    "fin": "17:20",
+    "debut": "14:15",
+    "fin": "14:55",
     "magasin": "Super U Arradon",
-    "arret": "Arrêt La Brèche",
-    "budgetMax": 45,
-    "note": "Complément rapide de fin de semaine",
+    "arret": "Arrêt La Brèche (ligne 4)",
+    "budgetMax": 50,
+    "note": "Plein de la semaine, sans viande, tient dans un grand sac.",
     "articles": [
-      {
-        "id": "skyr-nature",
-        "nom": "Skyr nature",
-        "quantite": "450 g",
-        "prix": 2.35,
-        "rayon": "Frais"
-      },
-      {
-        "id": "escalopes-dinde",
-        "nom": "Escalopes de dinde",
-        "quantite": "400 g",
-        "prix": 5.4,
-        "rayon": "Boucherie"
-      }
+      { "id": "oeufs-12", "nom": "Œufs plein air", "quantite": "Boîte de 12", "prix": 3.4, "rayon": "Frais et végétal" },
+      { "id": "tofu-ferme", "nom": "Tofu ferme nature", "quantite": "2 × 140 g", "prix": 3.15, "rayon": "Frais et végétal" }
     ]
   },
   "sport": {
-    "debut": "18:15",
+    "debut": "18:30",
     "dureeEstimee": 30,
-    "titre": "Haut du corps · Pectoraux, dos et abdos",
-    "groupes": ["Pectoraux", "Dos", "Bras", "Abdos"],
-    "note": "Échauffement épaules et poignets 3 min avant de démarrer.",
+    "caloriesEstimees": 170,
+    "titre": "Pectoraux, bras et abdos",
+    "groupes": ["Pectoraux", "Bras", "Abdos"],
+    "note": "+1 répétition par rapport à la semaine 1.",
+    "echauffement": [{ "id": "echauffement-epaules", "duree": 60, "repos": 15 }],
     "exercices": [
-      { "id": "pompes", "series": 4, "reps": 12, "repos": 60 },
-      { "id": "rowing-sac", "series": 4, "reps": 12, "repos": 60, "charge": "Sac chargé" },
-      { "id": "dips-chaise", "series": 3, "reps": 12, "repos": 60 },
-      { "id": "curls-biceps", "series": 3, "reps": 12, "repos": 50, "charge": "Sac ou haltères" },
-      { "id": "gainage", "series": 3, "duree": 40, "repos": 45 },
-      { "id": "superman", "series": 3, "reps": 15, "repos": 45 }
-    ]
+      { "id": "pompes", "series": 3, "reps": 10, "repos": 60 },
+      { "id": "dips-chaise", "series": 3, "reps": 11, "repos": 60 },
+      { "id": "crunchs", "series": 3, "reps": 16, "repos": 40 },
+      { "id": "gainage", "series": 3, "duree": 40, "repos": 45 }
+    ],
+    "retourAuCalme": [{ "id": "etirement-haut-corps", "duree": 60, "repos": 0 }]
   },
   "repas": {
-    "heure": "19:30",
-    "nom": "Omelette 3 œufs, haricots verts et riz basmati",
+    "heure": "19:45",
+    "nom": "Dahl express de lentilles corail, épinards et œufs mollets",
     "tempsPreparation": 5,
-    "tempsCuisson": 12,
-    "proteines": 36,
-    "note": "Rapide après la séance de sport.",
+    "tempsCuisson": 15,
+    "calories": 540,
+    "proteines": 34,
+    "note": "Simple à la casserole, zéro viande.",
     "ingredients": [
-      { "nom": "Œufs", "quantite": "3 pièces" },
-      { "nom": "Haricots verts surgelés", "quantite": "180 g" },
-      { "nom": "Riz basmati cuit", "quantite": "180 g" },
-      { "nom": "Huile d'olive", "quantite": "1 c. à café" },
-      { "nom": "Sel, poivre, herbes", "quantite": "Au goût" }
+      { "nom": "Lentilles corail sèches", "quantite": "80 g" },
+      { "nom": "Œufs", "quantite": "2 pièces" },
+      { "nom": "Épinards surgelés", "quantite": "150 g" }
     ],
     "etapes": [
-      "Réchauffe les haricots verts à la poêle 6 minutes avec un filet d'huile d'olive.",
-      "Bats les 3 œufs dans un bol avec sel, poivre et herbes.",
-      "Verse les œufs dans la poêle à feu moyen et laisse prendre 3 à 4 minutes.",
-      "Sers immédiatement avec le riz réchauffé."
+      "Fais mijoter les lentilles 12 min avec 250 ml d'eau et un peu de curry.",
+      "Cuis les œufs 6 min à l'eau bouillante puis ajoute les épinards 3 min dans les lentilles."
+    ]
+  }
+}
+```
+
+### Exemple 2 — Journée de repos sans courses (week-end à Pordic)
+
+```json
+{
+  "date": "2027-01-17",
+  "lieu": "Pordic",
+  "cours": [],
+  "trajets": [],
+  "courses": null,
+  "sport": null,
+  "repas": {
+    "heure": "19:30",
+    "nom": "Bol de légumes, tartines œufs durs et fromage frais",
+    "tempsPreparation": 5,
+    "tempsCuisson": 10,
+    "calories": 510,
+    "proteines": 31,
+    "note": "Dimanche de repos avant le retour à Arradon.",
+    "ingredients": [
+      { "nom": "Œufs", "quantite": "2 pièces" },
+      { "nom": "Pain complet", "quantite": "2 tranches (~70 g)" },
+      { "nom": "Fromage frais", "quantite": "40 g" },
+      { "nom": "Légumes chauds ou soupe", "quantite": "1 bol" }
+    ],
+    "etapes": [
+      "Cuis les œufs 9 min à l'eau bouillante puis écale-les.",
+      "Tartine le pain complet de fromage frais, ajoute les œufs et sers avec le bol chaud."
     ]
   }
 }
@@ -217,75 +212,36 @@ Chaque élément de `exercices[]` peut :
 
 ---
 
-## Bibliothèque d'exercices intégrée (`data/exercises.json`)
+## Bibliothèque d'exercices (`data/exercises.json`)
 
-Tous les exercices intégrés ciblent uniquement le **haut du corps** et les **abdos** (zéro exercice de jambes) et disposent de leur propre animation SVG légère :
+Haut du corps et abdos uniquement (zéro exercice de jambes), avec échauffements et retours au calme dédiés :
 
-| `id` | Nom | Groupe | Type par défaut |
-| --- | --- | --- | --- |
-| `pompes` | Pompes classiques | Pectoraux | Répétitions (`4 × 12`) |
-| `pompes-inclinees` | Pompes inclinées | Pectoraux | Répétitions (`4 × 14`) |
-| `pompes-declines` | Pompes déclinées | Pectoraux | Répétitions (`3 × 10`) |
-| `pompes-diamant` | Pompes diamant | Bras (Triceps) | Répétitions (`3 × 10`) |
-| `dips-chaise` | Dips sur chaise | Bras (Triceps) | Répétitions (`3 × 12`) |
-| `curls-biceps` | Curls biceps | Bras (Biceps) | Répétitions (`4 × 12`) |
-| `curls-marteau` | Curls marteau | Bras (Biceps) | Répétitions (`3 × 12`) |
-| `extensions-triceps` | Extensions triceps au-dessus de la tête | Bras (Triceps) | Répétitions (`3 × 12`) |
-| `rowing-sac` | Rowing buste penché | Dos | Répétitions (`4 × 12`) |
-| `rowing-unilateral` | Rowing unilatéral avec appui | Dos | Répétitions (`3 × 12`) |
-| `superman` | Superman | Dos (Lombaires) | Répétitions (`3 × 15`) |
-| `oiseau-buste-penche` | Oiseau buste penché | Dos · Épaules | Répétitions (`3 × 15`) |
-| `elevations-laterales` | Élévations latérales | Épaules | Répétitions (`3 × 15`) |
-| `developpe-epaules` | Développé épaules | Épaules | Répétitions (`3 × 12`) |
-| `gainage` | Gainage planche | Abdos | Durée (`3 × 40 s`) |
-| `gainage-lateral` | Gainage latéral | Abdos (Obliques) | Durée (`2 × 30 s`) |
-| `crunchs` | Crunchs contrôlés | Abdos | Répétitions (`3 × 18`) |
-| `releves-jambes` | Relevés de jambes au sol | Abdos (Bas) | Répétitions (`3 × 12`) |
-| `mountain-climbers` | Mountain climbers | Abdos · Cardio | Durée (`3 × 30 s`) |
-| `dead-bug` | Dead bug | Abdos · Dos | Répétitions (`3 × 12`) |
+- **Échauffement** : `echauffement-epaules`, `echauffement-dos-buste`
+- **Pectoraux** : `pompes`, `pompes-inclinees`, `pompes-declines`
+- **Bras** : `pompes-diamant`, `dips-chaise`, `curls-biceps`, `curls-marteau`, `extensions-triceps`
+- **Dos** : `rowing-sac`, `rowing-unilateral`, `superman`, `oiseau-buste-penche`
+- **Épaules** : `elevations-laterales`, `developpe-epaules`
+- **Abdos** : `gainage`, `gainage-lateral`, `crunchs`, `dead-bug`
+- **Retour au calme** : `etirement-haut-corps`, `etirement-dos-epaules`
 
 ---
 
-## Publier sur GitHub Pages
+## Routine quotidienne de Muse (à 6 h chaque matin, après la première semaine)
 
-Le projet est 100 % statique (aucune étape de build, aucune dépendance).
+À partir du **lundi 11 janvier 2027**, la navigation semaine se désactive toute seule et l'application affiche **Aujourd'hui** + **Demain**. Chaque matin à 6 h :
 
-1. Pousse la branche `main` sur le dépôt GitHub :
-   ```bash
-   git remote add origin https://github.com/Valouche-22/Nouvelle-Annee-Nouveau-Valentin.git
-   git push -u origin main
-   ```
-2. Sur GitHub, ouvre **Settings → Pages** :
-   - **Source** : `Deploy from a branch`
-   - **Branch** : `main` · dossier `/ (root)`
-   - Clique sur **Save**.
-3. Au bout de 30 à 60 secondes, l'application est en ligne à l'adresse [https://valouche-22.github.io/Nouvelle-Annee-Nouveau-Valentin/](https://valouche-22.github.io/Nouvelle-Annee-Nouveau-Valentin/).
-4. Sur téléphone (iOS Safari ou Android Chrome), ouvre le lien puis choisis **Ajouter à l'écran d'accueil**.
+1. Lire `data/planning.json` sur la branche `main`.
+2. Retirer de `jours[]` toutes les dates strictement antérieures à aujourd'hui (`date < aujourd'hui`).
+3. Vérifier la journée d'aujourd'hui (changements d'emploi du temps) et ajouter l'objet complet de **demain** (`aujourd'hui + 1 jour`) :
+   - cours réels sans inventer de salle ;
+   - repas du soir **sans viande**, avec `calories` et `proteines` estimées (rien pour le midi) ;
+   - séance de sport (soir ou matin, jamais le midi, sans exercices de jambes) avec `caloriesEstimees`, `echauffement` et `retourAuCalme` les jours d'entraînement, ou `null` les jours de repos ;
+   - courses Super U Arradon (arrêt La Brèche, 40–50 € max, 1 grand sac, sans viande) les jours de courses.
+4. Mettre à jour `misAJourLe`, valider le JSON, puis committer et pousser `data/planning.json` sur `main` : GitHub Pages republie automatiquement.
 
 ---
 
-## Routine quotidienne de Muse (tous les matins à 6 h)
-
-1. Récupérer le fichier `data/planning.json` sur la branche `main`.
-2. Supprimer de `jours[]` toutes les dates strictement antérieures à la date du jour (`date < aujourd'hui`).
-3. Vérifier que la journée d'aujourd'hui est à jour (emploi du temps universitaire, cours annulés ou déplacés, trajets bus, courses, séance de sport si `date >= 2027-01-07`, repas du soir).
-4. Ajouter l'objet complet pour **demain** (`aujourd'hui + 1 jour`) afin que l'application ait toujours un jour d'avance.
-5. Mettre à jour `misAJourLe` avec l'horodatage du matin.
-6. Valider le JSON, puis committer et pousser `data/planning.json` sur `main` (GitHub Pages republie automatiquement en quelques secondes).
-
----
-
-## Tests et aperçu local
-
-Lancer un serveur local simple puis ouvrir l'application :
-
-```bash
-npx --yes serve .
-```
-
-Pour prévisualiser une date précise (par exemple les deux jours d'exemple avant le 4 janvier 2027), ajoute simplement `?date=2027-01-04` à l'URL.
-
-Exécuter les tests automatisés (Node.js intégré, aucune dépendance) :
+## Tests locaux
 
 ```bash
 node --test

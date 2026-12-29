@@ -1,31 +1,59 @@
 {
-  "version": 1,
+  "version": 2,
   "exercices": [
+    {
+      "id": "echauffement-epaules",
+      "nom": "Mobilité épaules et poignets",
+      "groupe": "Échauffement",
+      "sousGroupe": "Épaules · Poignets · Pectoraux",
+      "categorie": "echauffement",
+      "type": "duree",
+      "seriesDefaut": 1,
+      "dureeDefaut": 60,
+      "reposDefaut": 15,
+      "animation": "echauffement-epaules",
+      "materiel": "Aucun",
+      "consigne": "Debout, épaules relâchées. Fais de grands cercles lents avec les bras vers l'avant puis vers l'arrière, puis tourne doucement les poignets. Respire calmement sans forcer."
+    },
+    {
+      "id": "echauffement-dos-buste",
+      "nom": "Ouvertures thoraciques et omoplates",
+      "groupe": "Échauffement",
+      "sousGroupe": "Dos · Épaules · Posture",
+      "categorie": "echauffement",
+      "type": "duree",
+      "seriesDefaut": 1,
+      "dureeDefaut": 60,
+      "reposDefaut": 15,
+      "animation": "oiseau",
+      "materiel": "Aucun",
+      "consigne": "Debout, bras devant toi à hauteur de poitrine. Ouvre les bras sur les côtés en resserrant les omoplates sur l'inspiration, puis referme en expirant. Évite de hausser les épaules."
+    },
     {
       "id": "pompes",
       "nom": "Pompes classiques",
       "groupe": "Pectoraux",
       "sousGroupe": "Pectoraux · Triceps",
       "type": "reps",
-      "seriesDefaut": 4,
-      "repsDefaut": 12,
+      "seriesDefaut": 3,
+      "repsDefaut": 10,
       "reposDefaut": 60,
       "animation": "pompes",
       "materiel": "Aucun",
-      "consigne": "Mains légèrement plus larges que les épaules, corps gainé de la tête aux talons. Descends la poitrine près du sol en gardant les coudes à 45°, puis repousse sans creuser le bas du dos."
+      "consigne": "Mains un peu plus larges que les épaules, corps gainé. Descends la poitrine en inspirant, coudes à 45°, puis repousse en expirant. Ne laisse pas le bas du dos se creuser."
     },
     {
       "id": "pompes-inclinees",
       "nom": "Pompes inclinées",
       "groupe": "Pectoraux",
-      "sousGroupe": "Pectoraux · Débutant",
+      "sousGroupe": "Pectoraux · Reprise",
       "type": "reps",
-      "seriesDefaut": 4,
-      "repsDefaut": 14,
+      "seriesDefaut": 3,
+      "repsDefaut": 12,
       "reposDefaut": 50,
       "animation": "pompes-inclinees",
-      "materiel": "Chaise ou table stable",
-      "consigne": "Mains posées sur un support solide, corps aligné. Amène le bas de la poitrine vers le rebord en contrôlant la descente, puis pousse franchement."
+      "materiel": "Table ou bureau stable",
+      "consigne": "Mains posées sur un support solide, corps droit de la tête aux talons. Amène la poitrine vers le rebord en inspirant, puis pousse en expirant. Garde les abdos serrés."
     },
     {
       "id": "pompes-declines",
@@ -38,7 +66,7 @@
       "reposDefaut": 60,
       "animation": "pompes-declines",
       "materiel": "Chaise ou lit",
-      "consigne": "Pieds surélevés sur une chaise stable, mains sous les épaules. Garde les abdos serrés pour ne pas cambrer les lombaires lors de la descente."
+      "consigne": "Pieds surélevés sur un support stable, mains sous les épaules. Descends avec contrôle en inspirant, remonte en expirant. Évite de cambrer le bas du dos."
     },
     {
       "id": "pompes-diamant",
@@ -47,11 +75,11 @@
       "sousGroupe": "Triceps · Pectoraux",
       "type": "reps",
       "seriesDefaut": 3,
-      "repsDefaut": 10,
+      "repsDefaut": 8,
       "reposDefaut": 60,
       "animation": "pompes-diamant",
       "materiel": "Aucun",
-      "consigne": "Pouces et index rapprochés sous la poitrine. Garde les coudes près du buste pour cibler les triceps et contrôle chaque répétition."
+      "consigne": "Mains rapprochées sous la poitrine, pouces et index proches. Garde les coudes le long du buste à la descente et pousse en expirant. Ne laisse pas les coudes partir sur les côtés."
     },
     {
       "id": "dips-chaise",
@@ -60,11 +88,11 @@
       "sousGroupe": "Triceps · Avant d'épaules",
       "type": "reps",
       "seriesDefaut": 3,
-      "repsDefaut": 12,
+      "repsDefaut": 10,
       "reposDefaut": 60,
       "animation": "dips-chaise",
       "materiel": "Chaise calée contre un mur",
-      "consigne": "Mains sur le bord de la chaise, dos proche du rebord. Descends jusqu'à former un angle droit aux coudes sans hausser les épaules, puis remonte."
+      "consigne": "Mains sur le bord de la chaise, dos près du siège. Fléchis les coudes vers l'arrière jusqu'à 90° en inspirant, puis pousse en expirant. Évite d'enfoncer la tête dans les épaules."
     },
     {
       "id": "curls-biceps",
@@ -72,12 +100,12 @@
       "groupe": "Bras",
       "sousGroupe": "Biceps",
       "type": "reps",
-      "seriesDefaut": 4,
+      "seriesDefaut": 3,
       "repsDefaut": 12,
       "reposDefaut": 50,
       "animation": "curls-biceps",
       "materiel": "Sac chargé ou haltères",
-      "consigne": "Debout, coudes collés aux côtes et immobiles. Monte la charge en contractant les biceps sans balancer le buste, puis redescends lentement sur 2 secondes."
+      "consigne": "Debout, coudes collés aux côtes et fixes. Monte la charge vers les épaules en expirant, puis retiens la descente sur 2 secondes. Ne balance pas le buste pour prendre de l'élan."
     },
     {
       "id": "curls-marteau",
@@ -89,8 +117,8 @@
       "repsDefaut": 12,
       "reposDefaut": 50,
       "animation": "curls-marteau",
-      "materiel": "Bouteilles ou haltères",
-      "consigne": "Paumes tournées face à face (prise neutre), coudes fixes le long du corps. Monte jusqu'aux épaules et retiens la descente."
+      "materiel": "Bouteilles pleines ou haltères",
+      "consigne": "Paumes face à face (prise neutre), coudes collés au corps. Monte jusqu'aux épaules en expirant, redescends lentement. Garde les poignets droits et les épaules basses."
     },
     {
       "id": "extensions-triceps",
@@ -102,8 +130,8 @@
       "repsDefaut": 12,
       "reposDefaut": 50,
       "animation": "extensions-triceps",
-      "materiel": "Sac chargé ou haltère",
-      "consigne": "Charge tenue à deux mains bras tendus au-dessus de la tête. Fléchis uniquement les coudes derrière la nuque en les gardant serrés, puis tends complètement."
+      "materiel": "Sac chargé ou bouteille",
+      "consigne": "Charge tenue à deux mains bras tendus au-dessus de la tête. Plie uniquement les coudes derrière la nuque en inspirant, puis tends en expirant. Garde les coudes serrés et le dos droit."
     },
     {
       "id": "rowing-sac",
@@ -111,12 +139,12 @@
       "groupe": "Dos",
       "sousGroupe": "Grand dorsal · Rhomboïdes",
       "type": "reps",
-      "seriesDefaut": 4,
+      "seriesDefaut": 3,
       "repsDefaut": 12,
       "reposDefaut": 60,
       "animation": "rowing-sac",
-      "materiel": "Sac chargé ou haltères",
-      "consigne": "Buste penché à 45°, dos parfaitement plat et regard au sol. Tire la charge vers le nombril en serrant les omoplates une seconde en haut."
+      "materiel": "Sac à dos chargé ou haltères",
+      "consigne": "Buste penché à 45°, dos plat, regard vers le sol. Tire la charge vers le nombril en serrant les omoplates sur l'expiration, redescends lentement. N'arrondis jamais le bas du dos."
     },
     {
       "id": "rowing-unilateral",
@@ -125,11 +153,11 @@
       "sousGroupe": "Dos · Biceps",
       "type": "reps",
       "seriesDefaut": 3,
-      "repsDefaut": 12,
+      "repsDefaut": 10,
       "reposDefaut": 45,
       "animation": "rowing-unilateral",
-      "materiel": "Chaise + sac ou haltère",
-      "consigne": "Une main en appui sur la chaise, dos droit. Tire le coude le long du buste vers la hanche sans tourner les épaules. Fais les deux côtés."
+      "materiel": "Chaise + sac chargé",
+      "consigne": "Une main posée sur la chaise, dos parfaitement droit. Tire le coude le long du buste vers la hanche en expirant, sans tourner les épaules. Fais chaque côté."
     },
     {
       "id": "superman",
@@ -138,11 +166,11 @@
       "sousGroupe": "Lombaires · Posture",
       "type": "reps",
       "seriesDefaut": 3,
-      "repsDefaut": 15,
+      "repsDefaut": 12,
       "reposDefaut": 45,
       "animation": "superman",
-      "materiel": "Aucun (tapis ou serviette)",
-      "consigne": "Allongé sur le ventre, bras tendus devant toi. Décolle doucement le buste et les bras en gardant la nuque longue (regard vers le sol), tiens 1 seconde et redescends."
+      "materiel": "Tapis ou serviette",
+      "consigne": "Allongé sur le ventre, bras tendus devant toi, regard au sol. Décolle doucement le buste et les bras en expirant, tiens 1 seconde puis repose sans à-coup. Ne casse pas la nuque."
     },
     {
       "id": "oiseau-buste-penche",
@@ -151,11 +179,11 @@
       "sousGroupe": "Haut du dos · Arrière d'épaules",
       "type": "reps",
       "seriesDefaut": 3,
-      "repsDefaut": 15,
+      "repsDefaut": 12,
       "reposDefaut": 45,
       "animation": "oiseau",
-      "materiel": "Bouteilles d'eau ou haltères légers",
-      "consigne": "Buste penché dos plat, coudes légèrement fléchis. Ouvre les bras sur les côtés à hauteur d'épaules en serrant les omoplates, sans élan."
+      "materiel": "Bouteilles d'eau (50 cl ou 1 L)",
+      "consigne": "Buste penché dos plat, coudes légèrement fléchis. Écarte les bras sur les côtés à hauteur d'épaules en serrant les omoplates sur l'expiration. Contrôle la descente sans élan."
     },
     {
       "id": "elevations-laterales",
@@ -164,11 +192,11 @@
       "sousGroupe": "Deltoïdes latéraux",
       "type": "reps",
       "seriesDefaut": 3,
-      "repsDefaut": 15,
+      "repsDefaut": 12,
       "reposDefaut": 45,
       "animation": "elevations-laterales",
       "materiel": "Bouteilles d'eau ou haltères",
-      "consigne": "Debout, épaules basses et coudes souples. Lève les bras sur les côtés jusqu'à l'horizontale sans hausser les trapèzes, puis contrôle la descente."
+      "consigne": "Debout, épaules basses et coudes légèrement pliés. Monte les bras sur les côtés jusqu'à l'horizontale en expirant, redescends lentement. Ne hausse pas les épaules vers les oreilles."
     },
     {
       "id": "developpe-epaules",
@@ -177,11 +205,11 @@
       "sousGroupe": "Épaules · Triceps",
       "type": "reps",
       "seriesDefaut": 3,
-      "repsDefaut": 12,
+      "repsDefaut": 10,
       "reposDefaut": 60,
       "animation": "developpe-epaules",
-      "materiel": "Sac chargé ou haltères",
-      "consigne": "Debout ou assis dos droit, charges à hauteur des oreilles. Pousse verticalement au-dessus de la tête en gardant les abdos engagés pour éviter de cambrer."
+      "materiel": "Bouteilles ou haltères",
+      "consigne": "Debout ou assis dos droit, charges à hauteur des oreilles. Pousse verticalement au-dessus de la tête en expirant, redescends avec contrôle. Garde les abdos serrés pour ne pas cambrer."
     },
     {
       "id": "gainage",
@@ -190,11 +218,11 @@
       "sousGroupe": "Gainage profond · Lombaires",
       "type": "duree",
       "seriesDefaut": 3,
-      "dureeDefaut": 40,
+      "dureeDefaut": 35,
       "reposDefaut": 45,
       "animation": "gainage",
-      "materiel": "Aucun",
-      "consigne": "Appui sur les avant-bras sous les épaules, corps bien droit. Serre les abdos et les fessiers pour éviter que le bassin ne s'affaisse, respire calmement."
+      "materiel": "Tapis ou serviette",
+      "consigne": "Appui sur les avant-bras sous les épaules, corps droit. Contracte les abdos et respire régulièrement sans bloquer. Ne laisse ni le bassin tomber ni les fesses monter trop haut."
     },
     {
       "id": "gainage-lateral",
@@ -203,11 +231,11 @@
       "sousGroupe": "Obliques",
       "type": "duree",
       "seriesDefaut": 2,
-      "dureeDefaut": 30,
+      "dureeDefaut": 25,
       "reposDefaut": 30,
       "animation": "gainage-lateral",
-      "materiel": "Aucun",
-      "consigne": "Sur un avant-bras, coude aligné sous l'épaule, hanches poussées vers le haut. Garde le corps parfaitement aligné et alterne gauche et droite."
+      "materiel": "Tapis ou serviette",
+      "consigne": "Sur un avant-bras, coude exactement sous l'épaule, hanches poussées vers le haut. Respire régulièrement et alterne gauche puis droite. Évite de laisser l'épaule s'affaisser."
     },
     {
       "id": "crunchs",
@@ -216,37 +244,11 @@
       "sousGroupe": "Grand droit",
       "type": "reps",
       "seriesDefaut": 3,
-      "repsDefaut": 18,
+      "repsDefaut": 15,
       "reposDefaut": 40,
       "animation": "crunchs",
-      "materiel": "Aucun",
-      "consigne": "Allongé sur le dos, genoux fléchis, mains près des tempes sans tirer sur la nuque. Enroule le haut du buste en expirant et redescends lentement."
-    },
-    {
-      "id": "releves-jambes",
-      "nom": "Relevés de jambes au sol",
-      "groupe": "Abdos",
-      "sousGroupe": "Bas des abdos",
-      "type": "reps",
-      "seriesDefaut": 3,
-      "repsDefaut": 12,
-      "reposDefaut": 45,
-      "animation": "releves-jambes",
-      "materiel": "Aucun",
-      "consigne": "Allongé sur le dos, mains glissées sous le bas du dos. Monte les jambes tendues à la verticale puis redescends doucement sans jamais décoller les lombaires du sol."
-    },
-    {
-      "id": "mountain-climbers",
-      "nom": "Mountain climbers",
-      "groupe": "Abdos",
-      "sousGroupe": "Abdos · Cardio",
-      "type": "duree",
-      "seriesDefaut": 3,
-      "dureeDefaut": 30,
-      "reposDefaut": 45,
-      "animation": "mountain-climbers",
-      "materiel": "Aucun",
-      "consigne": "En position de pompe, mains sous les épaules. Ramène un genou puis l'autre vers la poitrine à rythme régulier, sans monter les hanches."
+      "materiel": "Tapis ou serviette",
+      "consigne": "Sur le dos, genoux fléchis, mains près des tempes. Enroule le haut du buste en expirant et rentrant le ventre, puis repose doucement. Ne tire jamais sur ta nuque avec les mains."
     },
     {
       "id": "dead-bug",
@@ -255,11 +257,39 @@
       "sousGroupe": "Abdos profonds · Protection du dos",
       "type": "reps",
       "seriesDefaut": 3,
-      "repsDefaut": 12,
+      "repsDefaut": 10,
       "reposDefaut": 40,
       "animation": "dead-bug",
+      "materiel": "Tapis ou serviette",
+      "consigne": "Sur le dos, bras tendus vers le plafond et genoux à 90°. Allonge lentement un bras et la jambe opposée en expirant tout en gardant le bas du dos collé au sol, puis alterne."
+    },
+    {
+      "id": "etirement-haut-corps",
+      "nom": "Étirement pectoraux, bras et épaules",
+      "groupe": "Retour au calme",
+      "sousGroupe": "Pectoraux · Triceps · Respiration",
+      "categorie": "retour",
+      "type": "duree",
+      "seriesDefaut": 1,
+      "dureeDefaut": 60,
+      "reposDefaut": 0,
+      "animation": "etirement-haut-corps",
       "materiel": "Aucun",
-      "consigne": "Sur le dos, bras tendus vers le plafond et genoux à 90°. Étends lentement un bras et la jambe opposée en gardant les lombaires plaquées au sol, puis alterne."
+      "consigne": "Debout, ouvre les bras vers l'arrière pour étirer la poitrine 30 s, puis passe un coude au-dessus de la tête (15 s par bras) pour relâcher les triceps. Respire lentement."
+    },
+    {
+      "id": "etirement-dos-epaules",
+      "nom": "Étirement du dos et relâchement",
+      "groupe": "Retour au calme",
+      "sousGroupe": "Dos · Lombaires · Épaules",
+      "categorie": "retour",
+      "type": "duree",
+      "seriesDefaut": 1,
+      "dureeDefaut": 60,
+      "reposDefaut": 0,
+      "animation": "etirement-dos",
+      "materiel": "Tapis ou serviette",
+      "consigne": "À genoux, fesses vers les talons, bras allongés loin devant au sol (posture de l'enfant). Laisse les épaules et le bas du dos se détendre sur des expirations longues."
     }
   ]
 }

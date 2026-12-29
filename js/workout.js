@@ -1,74 +1,137 @@
 import { formatCountdown, formatDurationSummary, formatTimeDisplay } from './date.js';
 import { renderExerciseVisual } from './exercises-svg.js';
-import { isSoundEnabled, saveWorkoutSession, setSoundEnabled } from './store.js';
+import {
+  clearPausedWorkout,
+  getPausedWorkout,
+  isSoundEnabled,
+  savePausedWorkout,
+  saveWorkoutSession,
+  setSoundEnabled,
+} from './store.js';
 import { escapeHtml, ICONS } from './ui.js';
 
-export function renderSportSection(day, sport, { isDone = false } = {}) {
-  if (!sport || !Array.isArray(sport.exercices) || sport.exercices.length === 0) {
+function renderExerciseRow(ex, seqIndex, labelIndex) {
+  const target = ex.type === 'duree' ? `${ex.duree} s` : `${ex.reps} rép.`;
+  const spec = ex.series > 1 ? `${ex.series} × ${target}` : target;
+  const subParts = [];
+  if (ex.repos > 0 && ex.phaseType === 'exercice') subParts.push(`Repos ${ex.repos} s`);
+  if (ex.charge) subParts.push(ex.charge);
+  else if (ex.materiel && ex.materiel !== 'Aucun') subParts.push(ex.materiel);
+
+  return `
+    <button
+      type="button"
+      class="exercise-row"
+      data-preview-day-exercise="${seqIndex}"
+      aria-label="Voir les détails de ${escapeHtml(ex.nom)}"
+    >
+      <span class="exercise-index tabular">${escapeHtml(labelIndex)}</span>
+      <span>
+        <span class="exercise-name">${escapeHtml(ex.nom)}</span>
+        ${subParts.length ? `<span class="exercise-sub">${escapeHtml(subParts.join(' · '))}</span>` : ''}
+      </span>
+      <span class="exercise-right">
+        <span class="exercise-spec tabular">${escapeHtml(spec)}</span>
+        ${ICONS.chevronRight}
+      </span>
+    </button>
+  `;
+}
+
+export function renderSportSection(day, sport, { isDone = false, paused = null } = {}) {
+  if (!sport || !Array.isArray(sport.sequence) || sport.sequence.length === 0) {
     return '';
   }
 
   const slotLabel = sport.debut
-    ? `${formatTimeDisplay(sport.debut)}${sport.dureeEstimee ? ` · ${sport.dureeEstimee} min` : ''}`
-    : sport.dureeEstimee
-      ? `${sport.dureeEstimee} min`
+    ? `${formatTimeDisplay(sport.debut)} · ${sport.dureeEstimee} min`
+    : `${sport.dureeEstimee} min`;
+
+  const pills = [
+    ...(sport.groupes || []).map((g) => `<span class="tag-pill">${escapeHtml(g)}</span>`),
+    `<span class="tag-pill tag-pill--accent tabular">~${sport.caloriesEstimees} kcal (est.)</span>`,
+    `<span class="tag-pill tabular">${sport.exercices.length} exercices</span>`,
+  ];
+
+  let seqCursor = 0;
+  const warmupHtml =
+    sport.echauffement?.length > 0
+      ? `
+        <div class="exercise-group-sep">Échauffement</div>
+        ${sport.echauffement
+          .map((ex) => renderExerciseRow(ex, seqCursor++, '·'))
+          .join('')}
+      `
       : '';
 
-  const tagsHtml =
-    sport.groupes?.length > 0
-      ? `<div class="muscle-row">${sport.groupes
-          .map((g) => `<span class="tag-pill">${escapeHtml(g)}</span>`)
-          .join('')}</div>`
+  const mainHtml = `
+    <div class="exercise-group-sep">Séance principale</div>
+    ${sport.exercices
+      .map((ex, idx) => renderExerciseRow(ex, seqCursor++, String(idx + 1)))
+      .join('')}
+  `;
+
+  const cooldownHtml =
+    sport.retourAuCalme?.length > 0
+      ? `
+        <div class="exercise-group-sep">Retour au calme</div>
+        ${sport.retourAuCalme
+          .map((ex) => renderExerciseRow(ex, seqCursor++, '·'))
+          .join('')}
+      `
       : '';
 
-  const rowsHtml = sport.exercices
-    .map((ex, idx) => {
-      const target = ex.type === 'duree' ? `${ex.duree} s` : `${ex.reps} rép.`;
-      const spec = `${ex.series} × ${target}`;
-      const subParts = [];
-      if (ex.repos > 0) subParts.push(`Repos ${ex.repos} s`);
-      if (ex.charge) subParts.push(ex.charge);
-      else if (ex.materiel && ex.materiel !== 'Aucun') subParts.push(ex.materiel);
-
-      return `
+  let actionsHtml = '';
+  if (paused && paused.date === day.date && paused.titre === sport.titre) {
+    const stepNum = Math.min(sport.sequence.length, (paused.exIndex || 0) + 1);
+    actionsHtml = `
+      <div class="btn-stack">
         <button
           type="button"
-          class="exercise-row"
-          data-preview-day-exercise="${idx}"
+          class="btn btn--primary btn--full"
+          data-resume-workout="${escapeHtml(day.date)}"
         >
-          <span class="exercise-index tabular">${idx + 1}</span>
-          <span>
-            <span class="exercise-name">${escapeHtml(ex.nom)}</span>
-            ${subParts.length ? `<span class="exercise-sub">${escapeHtml(subParts.join(' · '))}</span>` : ''}
-          </span>
-          <span class="exercise-spec tabular">${escapeHtml(spec)}</span>
+          Reprendre la séance (étape ${stepNum} / ${sport.sequence.length})
         </button>
-      `;
-    })
-    .join('');
-
-  return `
-    <section id="section-sport" class="day-section" aria-labelledby="heading-sport">
-      <div class="section-header">
-        <h2 id="heading-sport" class="section-kicker">Séance de sport</h2>
-        ${slotLabel ? `<span class="section-meta tabular">${escapeHtml(slotLabel)}</span>` : ''}
+        <button
+          type="button"
+          class="btn btn--secondary btn--full"
+          data-discard-paused="${escapeHtml(day.date)}"
+        >
+          Abandonner et repartir à zéro
+        </button>
       </div>
-
-      <h3 class="section-title">${escapeHtml(sport.titre)}</h3>
-      ${tagsHtml}
-      ${sport.note ? `<p class="section-note">${escapeHtml(sport.note)}</p>` : ''}
-
-      <div class="exercise-list">
-        ${rowsHtml}
-      </div>
-
+    `;
+  } else {
+    actionsHtml = `
       <button
         type="button"
         class="btn btn--primary btn--full"
         data-launch-workout="${escapeHtml(day.date)}"
       >
-        ${isDone ? 'Séance terminée · Relancer' : 'Lancer la séance'}
+        ${isDone ? 'Séance terminée · Recommencer' : 'Commencer la séance'}
       </button>
+    `;
+  }
+
+  return `
+    <section id="section-sport" class="day-section" aria-labelledby="heading-sport">
+      <div class="section-header">
+        <h2 id="heading-sport" class="section-kicker section-kicker--sport">Séance de sport</h2>
+        <span class="section-meta tabular">${escapeHtml(slotLabel)}</span>
+      </div>
+
+      <h3 class="section-title">${escapeHtml(sport.titre)}</h3>
+      <div class="meta-pills">${pills.join('')}</div>
+      ${sport.note ? `<p class="section-note">${escapeHtml(sport.note)}</p>` : ''}
+
+      <div class="exercise-list">
+        ${warmupHtml}
+        ${mainHtml}
+        ${cooldownHtml}
+      </div>
+
+      ${actionsHtml}
     </section>
   `;
 }
@@ -77,33 +140,63 @@ export function renderSportSection(day, sport, { isDone = false } = {}) {
  * Pure state machine helpers for guided workout progression (unit tested).
  */
 export function buildWorkoutPlan(sport) {
-  const exercices = Array.isArray(sport?.exercices) ? sport.exercices : [];
-  const totalSets = exercices.reduce((sum, ex) => sum + Math.max(1, ex.series || 1), 0);
-  return {
-    exercices,
-    totalSets,
-  };
+  const sequence = Array.isArray(sport?.sequence)
+    ? sport.sequence
+    : Array.isArray(sport?.exercices)
+      ? sport.exercices
+      : [];
+  const totalSets = sequence.reduce((sum, ex) => sum + Math.max(1, ex.series || 1), 0);
+  return { sequence, totalSets };
 }
 
-export function createWorkoutState(sport, { date = '', isDemo = false } = {}) {
-  const { exercices, totalSets } = buildWorkoutPlan(sport);
-  const first = exercices[0] || null;
+export function createWorkoutState(sport, { date = '', resumeSnapshot = null } = {}) {
+  const { sequence, totalSets } = buildWorkoutPlan(sport);
+  const baseIdx =
+    resumeSnapshot &&
+    Number.isInteger(resumeSnapshot.exIndex) &&
+    resumeSnapshot.exIndex >= 0 &&
+    resumeSnapshot.exIndex < sequence.length
+      ? resumeSnapshot.exIndex
+      : 0;
+
+  const targetEx = sequence[baseIdx] || null;
+  const baseSet =
+    resumeSnapshot &&
+    targetEx &&
+    Number.isInteger(resumeSnapshot.setIndex) &&
+    resumeSnapshot.setIndex >= 0 &&
+    resumeSnapshot.setIndex < targetEx.series
+      ? resumeSnapshot.setIndex
+      : 0;
+
+  const completedSetsByEx =
+    Array.isArray(resumeSnapshot?.completedSetsByEx) &&
+    resumeSnapshot.completedSetsByEx.length === sequence.length
+      ? [...resumeSnapshot.completedSetsByEx]
+      : sequence.map(() => 0);
+
   return {
     date,
-    isDemo,
     titre: sport?.titre || 'Séance de sport',
     groupes: sport?.groupes || [],
-    exercices,
+    caloriesEstimees: Number(sport?.caloriesEstimees) || 150,
+    sequence,
     totalSets,
-    exIndex: 0,
-    setIndex: 0, // 0-based within current exercise
-    phase: first ? 'active' : 'done', // 'active' | 'rest' | 'done'
-    remainingSeconds: first?.type === 'duree' ? first.duree : 0,
+    exIndex: baseIdx,
+    setIndex: baseSet,
+    phase: targetEx ? 'active' : 'done',
+    remainingSeconds:
+      targetEx?.type === 'duree'
+        ? resumeSnapshot?.remainingSeconds > 0
+          ? resumeSnapshot.remainingSeconds
+          : targetEx.duree
+        : 0,
     timerRunning: false,
     timerFinished: false,
     restSeconds: 0,
     restRunning: false,
-    completedSetsByEx: exercices.map(() => 0),
+    completedSetsByEx,
+    elapsedBeforePauseSeconds: Number(resumeSnapshot?.elapsedBeforePauseSeconds) || 0,
     startedAtMs: Date.now(),
     finishedAtMs: null,
     confirmExit: false,
@@ -113,18 +206,18 @@ export function createWorkoutState(sport, { date = '', isDemo = false } = {}) {
 export function computeCompletedSetIndex(state) {
   let completedBefore = 0;
   for (let i = 0; i < state.exIndex; i++) {
-    completedBefore += state.exercices[i]?.series || 1;
+    completedBefore += state.sequence[i]?.series || 1;
   }
   return completedBefore + state.setIndex;
 }
 
 export function getNextPosition(state) {
-  const curEx = state.exercices[state.exIndex];
+  const curEx = state.sequence[state.exIndex];
   if (!curEx) return null;
   if (state.setIndex + 1 < curEx.series) {
     return { exIndex: state.exIndex, setIndex: state.setIndex + 1 };
   }
-  if (state.exIndex + 1 < state.exercices.length) {
+  if (state.exIndex + 1 < state.sequence.length) {
     return { exIndex: state.exIndex + 1, setIndex: 0 };
   }
   return null;
@@ -138,7 +231,7 @@ export function getPrevPosition(state) {
     return { exIndex: state.exIndex, setIndex: state.setIndex - 1 };
   }
   if (state.exIndex > 0) {
-    const prevEx = state.exercices[state.exIndex - 1];
+    const prevEx = state.sequence[state.exIndex - 1];
     return {
       exIndex: state.exIndex - 1,
       setIndex: Math.max(0, (prevEx?.series || 1) - 1),
@@ -148,7 +241,7 @@ export function getPrevPosition(state) {
 }
 
 export function completeCurrentSet(state) {
-  const curEx = state.exercices[state.exIndex];
+  const curEx = state.sequence[state.exIndex];
   if (!curEx) return { ...state, phase: 'done', finishedAtMs: Date.now() };
 
   const completedSetsByEx = [...state.completedSetsByEx];
@@ -181,7 +274,7 @@ export function completeCurrentSet(state) {
     };
   }
 
-  const nextEx = state.exercices[nextPos.exIndex];
+  const nextEx = state.sequence[nextPos.exIndex];
   return {
     ...state,
     completedSetsByEx,
@@ -206,7 +299,7 @@ export function advanceAfterRest(state) {
       finishedAtMs: Date.now(),
     };
   }
-  const nextEx = state.exercices[nextPos.exIndex];
+  const nextEx = state.sequence[nextPos.exIndex];
   return {
     ...state,
     exIndex: nextPos.exIndex,
@@ -221,7 +314,7 @@ export function advanceAfterRest(state) {
 }
 
 export function skipToNextExercise(state) {
-  if (state.exIndex + 1 >= state.exercices.length) {
+  if (state.exIndex + 1 >= state.sequence.length) {
     return {
       ...state,
       phase: 'done',
@@ -231,7 +324,7 @@ export function skipToNextExercise(state) {
     };
   }
   const nextIdx = state.exIndex + 1;
-  const nextEx = state.exercices[nextIdx];
+  const nextEx = state.sequence[nextIdx];
   return {
     ...state,
     exIndex: nextIdx,
@@ -248,7 +341,7 @@ export function skipToNextExercise(state) {
 export function goToPreviousStep(state) {
   const prev = getPrevPosition(state);
   if (!prev) return state;
-  const prevEx = state.exercices[prev.exIndex];
+  const prevEx = state.sequence[prev.exIndex];
   return {
     ...state,
     exIndex: prev.exIndex,
@@ -262,17 +355,42 @@ export function goToPreviousStep(state) {
   };
 }
 
-/**
- * Gentle, subtle Web Audio tone cue for timer completion (zero external files).
- */
-function playGentleCue(pattern = 'end') {
+export function computeSessionOutcome(state) {
+  const elapsedSeconds = Math.max(
+    1,
+    Math.round(
+      state.elapsedBeforePauseSeconds +
+        ((state.finishedAtMs || Date.now()) - state.startedAtMs) / 1000
+    )
+  );
+
+  const mainExercises = state.sequence
+    .map((ex, idx) => ({ ex, idx }))
+    .filter(({ ex }) => ex.phaseType !== 'echauffement' && ex.phaseType !== 'retour');
+
+  const mainDoneCount = mainExercises.filter(
+    ({ idx }) => (state.completedSetsByEx[idx] || 0) > 0
+  ).length;
+
+  const totalSetsDone = state.completedSetsByEx.reduce((a, b) => a + b, 0);
+  const ratio = state.totalSets > 0 ? Math.min(1, totalSetsDone / state.totalSets) : 1;
+  const caloriesEstimees = Math.round(state.caloriesEstimees * Math.max(0.15, ratio));
+
+  return {
+    elapsedSeconds,
+    mainDoneCount,
+    mainTotal: mainExercises.length || state.sequence.length,
+    caloriesEstimees,
+  };
+}
+
+function playGentleCue() {
   if (!isSoundEnabled()) return;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const notes = pattern === 'tick' ? [520] : [587.33, 880];
-    notes.forEach((freq, i) => {
+    [587.33, 880].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
@@ -290,11 +408,11 @@ function playGentleCue(pattern = 'end') {
       ctx.close().catch(() => {});
     }, 600);
   } catch {
-    // Audio optional
+    // Optional audio
   }
 }
 
-export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
+export function createWorkoutPlayer(overlayEl, { onClose, onSaved, onPaused } = {}) {
   let state = null;
   let intervalId = null;
   let targetEndMs = null;
@@ -314,7 +432,7 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
         wakeLock = await navigator.wakeLock.request('screen');
       }
     } catch {
-      // Optional enhancement
+      // Optional
     }
   }
 
@@ -354,7 +472,7 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
         },
         () => {
           if (!state || state.phase !== 'rest') return;
-          playGentleCue('end');
+          playGentleCue();
           state = advanceAfterRest(state);
           render();
         }
@@ -372,28 +490,39 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
     }
   }
 
+  function getStepHeaderLabel(curEx) {
+    if (!curEx) return 'Séance terminée';
+    if (curEx.phaseType === 'echauffement') {
+      return 'Échauffement';
+    }
+    if (curEx.phaseType === 'retour') {
+      return 'Retour au calme';
+    }
+    const mainSteps = state.sequence.filter((s) => s.phaseType === 'exercice');
+    const mainPos = mainSteps.indexOf(curEx) + 1;
+    return `Exercice ${mainPos} / ${mainSteps.length} · Série ${state.setIndex + 1} / ${curEx.series}`;
+  }
+
   function render() {
     if (!state) return;
 
     const soundOn = isSoundEnabled();
-    const curEx = state.exercices[state.exIndex];
+    const curEx = state.sequence[state.exIndex];
     const progressPct =
       state.phase === 'done'
         ? 100
         : Math.round((computeCompletedSetIndex(state) / Math.max(1, state.totalSets)) * 100);
 
-    const stepLabel =
-      state.phase === 'done'
-        ? 'Séance terminée'
-        : `Exercice ${state.exIndex + 1} / ${state.exercices.length} · Série ${state.setIndex + 1} / ${curEx.series}`;
+    const stepLabel = state.phase === 'done' ? 'Séance terminée' : getStepHeaderLabel(curEx);
 
     const confirmBar = state.confirmExit
       ? `
         <div class="workout-confirm">
-          <span>Quitter la séance en cours ?</span>
+          <span>Quitter la séance ?</span>
           <div class="workout-confirm-actions">
             <button type="button" class="btn--ghost" data-w-action="cancel-exit">Continuer</button>
-            <button type="button" class="btn--danger-text" data-w-action="confirm-exit">Quitter</button>
+            <button type="button" class="btn--ghost" data-w-action="pause-exit">Mettre en pause</button>
+            <button type="button" class="btn--danger-text" data-w-action="abandon-exit">Abandonner</button>
           </div>
         </div>
       `
@@ -405,7 +534,20 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
     if (state.phase === 'active' && curEx) {
       const hasPrev = getPrevPosition(state) !== null;
       const isLastSetOverall = getNextPosition(state) === null;
-      const isLastExercise = state.exIndex + 1 >= state.exercices.length;
+      const isLastStep = state.exIndex + 1 >= state.sequence.length;
+
+      const phaseBadgeClass =
+        curEx.phaseType === 'echauffement'
+          ? 'workout-phase-pill workout-phase-pill--warmup'
+          : curEx.phaseType === 'retour'
+            ? 'workout-phase-pill workout-phase-pill--cooldown'
+            : 'workout-phase-pill';
+      const phaseBadgeText =
+        curEx.phaseType === 'echauffement'
+          ? 'Échauffement'
+          : curEx.phaseType === 'retour'
+            ? 'Retour au calme'
+            : curEx.sousGroupe || curEx.groupe;
 
       let counterHtml = '';
       if (curEx.type === 'reps') {
@@ -438,7 +580,7 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
 
       bodyHtml = `
         <div class="workout-heading">
-          <div class="workout-group">${escapeHtml(curEx.sousGroupe || curEx.groupe)}</div>
+          <div class="${phaseBadgeClass}">${escapeHtml(phaseBadgeText)}</div>
           <h2 class="workout-ex-name">${escapeHtml(curEx.nom)}</h2>
         </div>
 
@@ -453,9 +595,13 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
 
       const primaryLabel = isLastSetOverall
         ? 'Terminer la séance'
-        : curEx.type === 'duree' && !state.timerFinished
-          ? 'Valider cette série'
-          : 'Série validée';
+        : curEx.phaseType === 'echauffement'
+          ? "Échauffement fait · Continuer"
+          : curEx.phaseType === 'retour'
+            ? 'Terminer la séance'
+            : curEx.type === 'duree' && !state.timerFinished
+              ? 'Valider cette série'
+              : 'Série validée';
 
       footerHtml = `
         <div class="workout-footer-inner">
@@ -466,24 +612,24 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
             <button type="button" class="btn btn--secondary" data-w-action="prev" ${hasPrev ? '' : 'disabled'}>
               ${ICONS.prev} Précédent
             </button>
-            <button type="button" class="btn btn--secondary" data-w-action="next-ex" aria-label="${isLastExercise ? 'Terminer la séance' : 'Exercice suivant'}">
-              ${isLastExercise ? 'Terminer' : 'Suivant'} ${ICONS.next}
+            <button type="button" class="btn btn--secondary" data-w-action="next-ex" aria-label="${isLastStep ? 'Terminer la séance' : 'Passer à la suite'}">
+              ${isLastStep ? 'Terminer' : 'Passer'} ${ICONS.next}
             </button>
           </div>
         </div>
       `;
     } else if (state.phase === 'rest') {
       const nextPos = getNextPosition(state);
-      const nextEx = nextPos ? state.exercices[nextPos.exIndex] : null;
+      const nextEx = nextPos ? state.sequence[nextPos.exIndex] : null;
       const nextTarget = nextEx
         ? nextEx.type === 'duree'
-          ? `Série ${nextPos.setIndex + 1}/${nextEx.series} · ${nextEx.duree} s`
+          ? `${nextEx.series > 1 ? `Série ${nextPos.setIndex + 1}/${nextEx.series} · ` : ''}${nextEx.duree} s`
           : `Série ${nextPos.setIndex + 1}/${nextEx.series} · ${nextEx.reps} répétitions`
         : '';
 
       bodyHtml = `
         <div class="rest-screen">
-          <div class="rest-label">Temps de repos</div>
+          <div class="rest-label">Repos</div>
           <div class="rest-timer tabular" data-live-timer>${formatCountdown(state.restSeconds)}</div>
 
           <div class="rest-actions">
@@ -516,47 +662,52 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
             <button type="button" class="btn btn--secondary" data-w-action="prev">
               ${ICONS.prev} Précédent
             </button>
-            <button type="button" class="btn btn--secondary" data-w-action="next-ex" aria-label="Exercice suivant">
-              Suivant ${ICONS.next}
+            <button type="button" class="btn btn--secondary" data-w-action="next-ex" aria-label="Passer à l'exercice suivant">
+              Passer ${ICONS.next}
             </button>
           </div>
         </div>
       `;
     } else {
-      // Done screen
-      const elapsedSeconds = Math.max(
-        1,
-        Math.round(((state.finishedAtMs || Date.now()) - state.startedAtMs) / 1000)
-      );
-      const exDoneCount = state.completedSetsByEx.filter((c) => c > 0).length;
+      const outcome = computeSessionOutcome(state);
 
       bodyHtml = `
         <div class="done-screen">
           <div class="done-header">
             <div class="done-check" aria-hidden="true">${ICONS.check}</div>
             <h2 class="done-title">Séance terminée</h2>
-            <p class="done-subtitle">${escapeHtml(state.titre)}${state.isDemo ? ' (aperçu)' : ''}</p>
+            <p class="done-subtitle">${escapeHtml(state.titre)}</p>
           </div>
 
           <div class="done-metrics">
             <div>
-              <div class="done-metric-val tabular">${escapeHtml(formatDurationSummary(elapsedSeconds))}</div>
-              <div class="done-metric-lbl">Durée totale</div>
+              <div class="done-metric-val tabular">${escapeHtml(formatDurationSummary(outcome.elapsedSeconds))}</div>
+              <div class="done-metric-lbl">Durée réelle</div>
             </div>
             <div>
-              <div class="done-metric-val tabular">${exDoneCount} / ${state.exercices.length}</div>
+              <div class="done-metric-val tabular">${outcome.mainDoneCount} / ${outcome.mainTotal}</div>
               <div class="done-metric-lbl">Exercices faits</div>
+            </div>
+            <div>
+              <div class="done-metric-val tabular">~${outcome.caloriesEstimees}</div>
+              <div class="done-metric-lbl">kcal (est.)</div>
             </div>
           </div>
 
           <div class="done-ex-list">
-            ${state.exercices
+            ${state.sequence
               .map((ex, i) => {
                 const doneSets = state.completedSetsByEx[i] || 0;
+                const status =
+                  ex.series === 1
+                    ? doneSets > 0
+                      ? 'Fait'
+                      : 'Passé'
+                    : `${doneSets} / ${ex.series} séries`;
                 return `
                   <div class="done-ex-row">
                     <span>${escapeHtml(ex.nom)}</span>
-                    <span class="done-ex-status tabular">${doneSets} / ${ex.series} séries</span>
+                    <span class="done-ex-status tabular">${escapeHtml(status)}</span>
                   </div>
                 `;
               })
@@ -568,7 +719,7 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
       footerHtml = `
         <div class="workout-footer-inner">
           <button type="button" class="btn btn--primary btn--full" data-w-action="finish-save">
-            ${state.isDemo ? 'Fermer l’aperçu' : 'Séance terminée'}
+            Séance terminée · Enregistrer
           </button>
         </div>
       `;
@@ -580,7 +731,7 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
       </div>
 
       <div class="workout-topbar">
-        <button type="button" class="icon-btn" data-w-action="request-close" aria-label="Quitter la séance">
+        <button type="button" class="icon-btn" data-w-action="request-close" aria-label="Quitter ou mettre en pause">
           ${ICONS.close}
         </button>
         <div class="workout-step-meta tabular">${escapeHtml(stepLabel)}</div>
@@ -588,8 +739,7 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
           type="button"
           class="icon-btn"
           data-w-action="toggle-sound"
-          aria-label="${soundOn ? 'Couper le son' : 'Activer le son'}"
-          title="${soundOn ? 'Couper le son' : 'Activer le son'}"
+          aria-label="${soundOn ? 'Couper le signal sonore' : 'Activer le signal sonore'}"
         >
           ${soundOn ? ICONS.soundOn : ICONS.soundOff}
         </button>
@@ -612,7 +762,8 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
 
     switch (action) {
       case 'request-close': {
-        if (state.phase === 'done' || state.isDemo) {
+        if (state.phase === 'done') {
+          clearPausedWorkout();
           close();
         } else {
           state.confirmExit = !state.confirmExit;
@@ -625,8 +776,27 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
         render();
         break;
       }
-      case 'confirm-exit': {
+      case 'pause-exit': {
+        const elapsed =
+          state.elapsedBeforePauseSeconds + Math.round((Date.now() - state.startedAtMs) / 1000);
+        savePausedWorkout({
+          date: state.date,
+          titre: state.titre,
+          exIndex: state.exIndex,
+          setIndex: state.setIndex,
+          remainingSeconds: state.remainingSeconds,
+          completedSetsByEx: state.completedSetsByEx,
+          elapsedBeforePauseSeconds: elapsed,
+          savedAt: new Date().toISOString(),
+        });
         close();
+        onPaused?.();
+        break;
+      }
+      case 'abandon-exit': {
+        clearPausedWorkout();
+        close();
+        onPaused?.();
         break;
       }
       case 'toggle-sound': {
@@ -635,7 +805,7 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
         break;
       }
       case 'toggle-ex-timer': {
-        const curEx = state.exercices[state.exIndex];
+        const curEx = state.sequence[state.exIndex];
         if (!curEx || curEx.type !== 'duree') return;
         if (state.timerRunning) {
           clearTick();
@@ -661,7 +831,7 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
               state.remainingSeconds = 0;
               state.timerRunning = false;
               state.timerFinished = true;
-              playGentleCue('end');
+              playGentleCue();
               render();
             }
           );
@@ -669,7 +839,7 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
         break;
       }
       case 'reset-ex-timer': {
-        const curEx = state.exercices[state.exIndex];
+        const curEx = state.sequence[state.exIndex];
         if (!curEx || curEx.type !== 'duree') return;
         clearTick();
         state.remainingSeconds = curEx.duree;
@@ -726,23 +896,19 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
         break;
       }
       case 'finish-save': {
-        if (!state.isDemo) {
-          const elapsedSeconds = Math.max(
-            1,
-            Math.round(((state.finishedAtMs || Date.now()) - state.startedAtMs) / 1000)
-          );
-          const exercicesFaits = state.completedSetsByEx.filter((c) => c > 0).length;
-          saveWorkoutSession({
-            date: state.date,
-            titre: state.titre,
-            groupes: state.groupes,
-            dureeSecondes: elapsedSeconds,
-            exercicesFaits,
-            exercicesTotal: state.exercices.length,
-          });
-          onSaved?.();
-        }
+        const outcome = computeSessionOutcome(state);
+        clearPausedWorkout();
+        saveWorkoutSession({
+          date: state.date,
+          titre: state.titre,
+          groupes: state.groupes,
+          dureeSecondes: outcome.elapsedSeconds,
+          exercicesFaits: outcome.mainDoneCount,
+          exercicesTotal: outcome.mainTotal,
+          caloriesEstimees: outcome.caloriesEstimees,
+        });
         close();
+        onSaved?.(outcome);
         break;
       }
     }
@@ -761,9 +927,10 @@ export function createWorkoutPlayer(overlayEl, { onClose, onSaved } = {}) {
     }
   }
 
-  function open(sport, { date = '', isDemo = false } = {}) {
+  function open(sport, { date = '', resume = false } = {}) {
     clearTick();
-    state = createWorkoutState(sport, { date, isDemo });
+    const resumeSnapshot = resume ? getPausedWorkout(date) : null;
+    state = createWorkoutState(sport, { date, resumeSnapshot });
     overlayEl.hidden = false;
     document.body.classList.add('no-scroll');
     overlayEl.addEventListener('click', onOverlayClick);

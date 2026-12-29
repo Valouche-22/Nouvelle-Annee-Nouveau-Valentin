@@ -1,14 +1,14 @@
 {
   "name": "Sport & repas",
   "short_name": "Sport & repas",
-  "description": "Emploi du temps, séances de sport, courses et repas du soir au quotidien.",
+  "description": "Emploi du temps, séances de sport, courses Super U et repas du soir.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F7F5F0",
-  "theme_color": "#1E5B45",
+  "background_color": "#F4F6F8",
+  "theme_color": "#D9480F",
   "icons": [
     {
       "src": "./assets/icons/icon.svg",

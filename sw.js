@@ -1,6 +1,6 @@
-const CACHE_NAME = 'sport-repas-v1';
-const DATA_CACHE = 'sport-repas-data-v1';
-const FONT_CACHE = 'sport-repas-fonts-v1';
+const CACHE_NAME = 'sport-repas-v2';
+const DATA_CACHE = 'sport-repas-data-v2';
+const FONT_CACHE = 'sport-repas-fonts-v2';
 
 const APP_SHELL = [
   './',
@@ -19,11 +19,11 @@ const APP_SHELL = [
   './js/groceries.js',
   './js/history.js',
   './js/meal.js',
+  './js/recap.js',
   './js/store.js',
   './js/timeline.js',
   './js/ui.js',
   './js/workout.js',
-  './data/exercises.json',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',
 ];
@@ -85,13 +85,15 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Always prefer fresh network for daily planning data, falling back to cache offline
-  if (url.origin === self.location.origin && url.pathname.endsWith('/data/planning.json')) {
+  // Always prefer fresh network data for daily planning & exercise library, with offline cache fallback
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.endsWith('/data/planning.json') || url.pathname.endsWith('/data/exercises.json'))
+  ) {
     event.respondWith(networkFirst(request, DATA_CACHE));
     return;
   }
 
-  // Cache Google Fonts opportunistically for crisp offline typography
   if (
     url.origin === 'https://fonts.googleapis.com' ||
     url.origin === 'https://fonts.gstatic.com'
@@ -100,11 +102,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell & local static assets
   if (url.origin === self.location.origin) {
     if (request.mode === 'navigate') {
       event.respondWith(
-        fetch(request)
+        fetch(request, { cache: 'no-cache' })
           .then((res) => {
             if (res && res.ok) {
               caches.open(CACHE_NAME).then((c) => c.put('./index.html', res.clone()));
