@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Sport &amp; repas</title>
+    <meta
+      name="description"
+      content="Emploi du temps, séances de sport, courses et repas du soir."
+    />
+    <meta name="theme-color" content="#F7F5F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121210" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Sport & repas" />
+
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('valentin.theme');
+          var theme =
+            saved === 'light' || saved === 'dark'
+              ? saved
+              : window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {}
+      })();
+    </script>
+
+    <link rel="stylesheet" href="./css/tokens.css" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./css/workout.css" />
+    <link rel="stylesheet" href="./css/animations.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Aller au contenu</a>
+
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand" aria-label="Sport et repas">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">Sport &amp; repas</span>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Navigation principale">
+          <button
+            type="button"
+            class="nav-pill"
+            data-nav="today"
+            aria-current="page"
+          >
+            Aujourd'hui
+          </button>
+          <button type="button" class="nav-pill" data-nav="tomorrow">
+            Demain
+          </button>
+          <button type="button" class="nav-pill" data-nav="history">
+            Suivi
+          </button>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            id="btn-refresh"
+            class="icon-btn"
+            aria-label="Actualiser le planning"
+            title="Actualiser le planning"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="btn-theme"
+            class="icon-btn"
+            aria-label="Changer de thème"
+            title="Changer de thème"
+          >
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div id="status-bar" class="status-bar" hidden aria-live="polite"></div>
+
+    <main id="main-content" class="app-main" tabindex="-1">
+      <div id="view-root" class="view-root">
+        <div class="loading-state" aria-busy="true">
+          <div class="skeleton-line skeleton-sm"></div>
+          <div class="skeleton-line skeleton-lg"></div>
+          <div class="skeleton-line skeleton-md"></div>
+        </div>
+      </div>
+    </main>
+
+    <nav class="mobile-nav" aria-label="Navigation principale">
+      <button
+        type="button"
+        class="mobile-nav-btn"
+        data-nav="today"
+        aria-current="page"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="17" rx="2.5" />
+          <path d="M8 2v4M16 2v4M3 9.5h18" />
+          <circle cx="12" cy="15" r="1.5" fill="currentColor" stroke="none" />
+        </svg>
+        <span>Aujourd'hui</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-nav="tomorrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14" />
+          <path d="M13 6l6 6-6 6" />
+        </svg>
+        <span>Demain</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-nav="history">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 18V9M10 18V5M16 18v-7M22 18v-4" />
+        </svg>
+        <span>Suivi</span>
+      </button>
+    </nav>
+
+    <div
+      id="workout-overlay"
+      class="workout-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Séance de sport"
+      hidden
+    ></div>
+
+    <div
+      id="modal-overlay"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      hidden
+    ></div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

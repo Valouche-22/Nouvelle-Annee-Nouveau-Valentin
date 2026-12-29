@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "misAJourLe": "2027-01-04T06:00:00+01:00",
+  "sportDebut": "2027-01-07",
+  "jours": [
+    {
+      "date": "2027-01-04",
+      "lieu": "Arradon",
+      "cours": [
+        {
+          "debut": "08:30",
+          "fin": "10:30",
+          "titre": "Psychologie du développement",
+          "lieu": "Amphi A",
+          "type": "CM"
+        },
+        {
+          "debut": "10:45",
+          "fin": "12:15",
+          "titre": "Didactique du français",
+          "lieu": "Bât. B · Salle 204",
+          "type": "TD"
+        },
+        {
+          "debut": "14:00",
+          "fin": "16:00",
+          "titre": "Didactique des mathématiques",
+          "lieu": "Bât. B · Salle 108",
+          "type": "TD"
+        },
+        {
+          "debut": "16:15",
+          "fin": "17:15",
+          "titre": "Anglais appliqué",
+          "lieu": "Bât. C · Salle 02",
+          "type": "TD"
+        }
+      ],
+      "trajets": [
+        {
+          "debut": "17:20",
+          "fin": "17:35",
+          "titre": "Bus vers Super U Arradon",
+          "lieu": "Descente arrêt La Brèche"
+        },
+        {
+          "debut": "18:15",
+          "fin": "18:30",
+          "titre": "Retour au studio",
+          "lieu": "Arradon"
+        }
+      ],
+      "courses": {
+        "debut": "17:35",
+        "fin": "18:15",
+        "magasin": "Super U Arradon",
+        "arret": "Arrêt La Brèche",
+        "budgetMax": 50,
+        "note": "Premier plein de la semaine (studio vide au départ) · tient dans un grand sac",
+        "articles": [
+          {
+            "id": "filets-poulet",
+            "nom": "Filets de poulet",
+            "quantite": "600 g (4 filets)",
+            "prix": 7.8,
+            "rayon": "Boucherie"
+          },
+          {
+            "id": "thon-naturel",
+            "nom": "Thon au naturel",
+            "quantite": "3 boîtes (420 g)",
+            "prix": 4.9,
+            "rayon": "Conserves"
+          },
+          {
+            "id": "oeufs-12",
+            "nom": "Œufs plein air",
+            "quantite": "Boîte de 12",
+            "prix": 3.4,
+            "rayon": "Frais"
+          },
+          {
+            "id": "fromage-blanc",
+            "nom": "Fromage blanc 3 %",
+            "quantite": "Pot 1 kg",
+            "prix": 2.65,
+            "rayon": "Frais"
+          },
+          {
+            "id": "lait-demi-ecreme",
+            "nom": "Lait demi-écrémé",
+            "quantite": "1 L",
+            "prix": 1.15,
+            "rayon": "Épicerie"
+          },
+          {
+            "id": "flocons-avoine",
+            "nom": "Flocons d'avoine",
+            "quantite": "500 g",
+            "prix": 1.45,
+            "rayon": "Épicerie"
+          },
+          {
+            "id": "riz-basmati",
+            "nom": "Riz basmati",
+            "quantite": "1 kg",
+            "prix": 2.6,
+            "rayon": "Épicerie"
+          },
+          {
+            "id": "lentilles-corail",
+            "nom": "Lentilles corail",
+            "quantite": "500 g",
+            "prix": 1.95,
+            "rayon": "Épicerie"
+          },
+          {
+            "id": "tomates-concassees",
+            "nom": "Tomates concassées",
+            "quantite": "2 boîtes (800 g)",
+            "prix": 2.2,
+            "rayon": "Conserves"
+          },
+          {
+            "id": "haricots-verts",
+            "nom": "Haricots verts extra-fins surgelés",
+            "quantite": "600 g",
+            "prix": 2.4,
+            "rayon": "Surgelés"
+          },
+          {
+            "id": "brocolis-surgeles",
+            "nom": "Brocolis en fleurettes surgelés",
+            "quantite": "600 g",
+            "prix": 2.1,
+            "rayon": "Surgelés"
+          },
+          {
+            "id": "oignons-jaunes",
+            "nom": "Oignons jaunes",
+            "quantite": "Filet 500 g",
+            "prix": 1.6,
+            "rayon": "Fruits & légumes"
+          },
+          {
+            "id": "bananes",
+            "nom": "Bananes",
+            "quantite": "5 pièces",
+            "prix": 1.7,
+            "rayon": "Fruits & légumes"
+          },
+          {
+            "id": "pommes",
+            "nom": "Pommes",
+            "quantite": "1 kg",
+            "prix": 2.3,
+            "rayon": "Fruits & légumes"
+          },
+          {
+            "id": "huile-olive",
+            "nom": "Huile d'olive vierge extra",
+            "quantite": "50 cl",
+            "prix": 5.9,
+            "rayon": "Épicerie"
+          },
+          {
+            "id": "assaisonnement-base",
+            "nom": "Sel, poivre et herbes de Provence",
+            "quantite": "Basiques",
+            "prix": 2.9,
+            "rayon": "Épicerie"
+          }
+        ]
+      },
+      "sport": null,
+      "repas": {
+        "heure": "19:30",
+        "nom": "Poêlée de poulet, haricots verts et riz basmati",
+        "tempsPreparation": 10,
+        "tempsCuisson": 15,
+        "proteines": 48,
+        "note": "Tout dans une poêle et une casserole · simple pour le premier soir",
+        "ingredients": [
+          { "nom": "Filet de poulet", "quantite": "180 g" },
+          { "nom": "Riz basmati cru", "quantite": "80 g" },
+          { "nom": "Haricots verts surgelés", "quantite": "180 g" },
+          { "nom": "Oignon jaune", "quantite": "1/2 pièce" },
+          { "nom": "Huile d'olive", "quantite": "1 c. à café" },
+          { "nom": "Herbes de Provence, sel, poivre", "quantite": "Au goût" }
+        ],
+        "etapes": [
+          "Rince le riz basmati et fais-le cuire 10 minutes dans une casserole d'eau bouillante salée, puis égoutte.",
+          "Coupe le filet de poulet en dés et émince le demi-oignon.",
+          "Fais chauffer l'huile d'olive dans une poêle à feu moyen-vif. Saisis le poulet et l'oignon 6 minutes jusqu'à légère coloration.",
+          "Ajoute les haricots verts, les herbes de Provence, le sel et le poivre. Couvre et laisse cuire 6 à 8 minutes en remuant, puis sers avec le riz."
+        ]
+      }
+    },
+    {
+      "date": "2027-01-05",
+      "lieu": "Arradon",
+      "cours": [
+        {
+          "debut": "09:00",
+          "fin": "11:00",
+          "titre": "Enseignement moral et civique",
+          "lieu": "Bât. A · Salle 102",
+          "type": "CM"
+        },
+        {
+          "debut": "11:15",
+          "fin": "12:45",
+          "titre": "Sciences et démarche d'investigation",
+          "lieu": "Bât. S · Salle 05",
+          "type": "TD"
+        },
+        {
+          "debut": "14:30",
+          "fin": "16:30",
+          "titre": "Histoire-géographie",
+          "lieu": "Amphi B",
+          "type": "CM"
+        }
+      ],
+      "trajets": [
+        {
+          "debut": "16:35",
+          "fin": "16:50",
+          "titre": "Retour au studio",
+          "lieu": "Arradon"
+        }
+      ],
+      "courses": null,
+      "sport": null,
+      "repas": {
+        "heure": "19:30",
+        "nom": "Bol lentilles corail, thon et brocolis à la tomate",
+        "tempsPreparation": 5,
+        "tempsCuisson": 15,
+        "proteines": 46,
+        "note": "Très rassasiant, riche en protéines et fibres, zéro gaspillage",
+        "ingredients": [
+          { "nom": "Lentilles corail sèches", "quantite": "80 g" },
+          { "nom": "Thon au naturel (égoutté)", "quantite": "140 g (1 boîte)" },
+          { "nom": "Brocolis surgelés", "quantite": "180 g" },
+          { "nom": "Tomates concassées", "quantite": "150 g" },
+          { "nom": "Oignon jaune", "quantite": "1/2 pièce" },
+          { "nom": "Huile d'olive", "quantite": "1 c. à café" },
+          { "nom": "Herbes de Provence, sel, poivre", "quantite": "Au goût" }
+        ],
+        "etapes": [
+          "Rince les lentilles corail et émince le demi-oignon.",
+          "Dans une casserole, fais revenir l'oignon 2 minutes dans l'huile d'olive, puis ajoute les lentilles, les tomates concassées et 250 ml d'eau.",
+          "Laisse mijoter 10 minutes à feu doux-moyen en remuant, puis ajoute les fleurettes de brocolis et poursuis la cuisson 5 minutes.",
+          "Hors du feu, incorpore le thon égoutté, assaisonne avec les herbes, le sel et le poivre, puis sers chaud."
+        ]
+      }
+    }
+  ]
+}
