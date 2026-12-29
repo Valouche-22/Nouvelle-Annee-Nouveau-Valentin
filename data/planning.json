@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "misAJourLe": "2027-01-04T06:00:00+01:00",
   "debutApplication": "2027-01-04",
   "finSemaineLancement": "2027-01-10",
@@ -7,7 +7,6 @@
   "jours": [
     {
       "date": "2027-01-04",
-      "lieu": "Arradon",
       "typeJour": "arradon",
       "cours": [
         {
@@ -21,153 +20,188 @@
       "courses": {
         "debut": "14:30",
         "fin": "15:15",
-        "magasin": "Super U Arradon",
-        "budgetMax": 50,
+        "prixDate": "2027-01-04",
+        "prixSource": "Estimations Courses U (U Premier Prix / Marque U)",
         "articles": [
           {
             "id": "oeufs-6",
             "nom": "Œufs plein air",
-            "quantite": "Boîte de 6",
+            "marque": "Marque U",
+            "format": "Boîte de 6",
+            "quantite": "1 boîte",
             "prix": 2.3,
-            "rayon": "Frais"
+            "rayon": "Produits frais"
           },
           {
             "id": "feta-150",
             "nom": "Feta AOP",
-            "quantite": "150 g",
+            "marque": "Marque U",
+            "format": "150 g",
+            "quantite": "1 bloc",
             "prix": 2.45,
-            "rayon": "Frais"
+            "rayon": "Produits frais"
           },
           {
             "id": "fromage-frais",
-            "nom": "Fromage frais nature",
-            "quantite": "150 g",
+            "nom": "Fromage frais nature à tartiner",
+            "marque": "U Premier Prix",
+            "format": "150 g",
+            "quantite": "1 pot",
             "prix": 1.95,
-            "rayon": "Frais"
+            "rayon": "Produits frais"
           },
           {
             "id": "salade-sachet",
             "nom": "Salade verte lavée",
-            "quantite": "125 g",
+            "marque": "Marque U",
+            "format": "125 g",
+            "quantite": "1 sachet",
             "prix": 1.55,
             "rayon": "Fruits et légumes"
           },
           {
             "id": "tomates-cerises",
             "nom": "Tomates cerises",
-            "quantite": "250 g",
+            "marque": "Marque U",
+            "format": "250 g",
+            "quantite": "1 barquette",
             "prix": 2.2,
             "rayon": "Fruits et légumes"
           },
           {
             "id": "thon-naturel",
             "nom": "Thon au naturel",
-            "quantite": "1 boîte (140 g égouttés)",
+            "marque": "U Premier Prix",
+            "format": "Boîte 140 g égouttés",
+            "quantite": "1 boîte",
             "prix": 2.35,
             "rayon": "Poisson et conserves"
           },
           {
             "id": "pates-completes",
             "nom": "Pâtes complètes",
-            "quantite": "500 g",
+            "marque": "Marque U",
+            "format": "500 g",
+            "quantite": "1 paquet",
             "prix": 1.75,
-            "rayon": "Épicerie"
+            "rayon": "Épicerie salée"
           },
           {
             "id": "lentilles-corail",
             "nom": "Lentilles corail sèches",
-            "quantite": "500 g",
+            "marque": "Marque U",
+            "format": "500 g",
+            "quantite": "1 paquet",
             "prix": 2.1,
-            "rayon": "Épicerie"
+            "rayon": "Épicerie salée"
           },
           {
             "id": "coulis-tomate",
             "nom": "Coulis de tomate nature",
-            "quantite": "2 × 200 g",
+            "marque": "U Premier Prix",
+            "format": "2 × 200 g",
+            "quantite": "1 lot",
             "prix": 1.65,
-            "rayon": "Épicerie"
+            "rayon": "Épicerie salée"
           },
           {
             "id": "tortillas-ble",
             "nom": "Tortillas de blé",
-            "quantite": "Paquet de 6",
+            "marque": "Marque U",
+            "format": "240 g (6 pièces)",
+            "quantite": "1 paquet",
             "prix": 1.95,
-            "rayon": "Épicerie"
+            "rayon": "Épicerie salée"
           },
           {
             "id": "mais-doux",
             "nom": "Maïs doux en grains",
-            "quantite": "140 g égouttés",
+            "marque": "U Premier Prix",
+            "format": "Boîte 140 g égouttés",
+            "quantite": "1 boîte",
             "prix": 1.15,
-            "rayon": "Épicerie"
-          },
-          {
-            "id": "pain-complet",
-            "nom": "Pain complet en tranches",
-            "quantite": "400 g",
-            "prix": 1.85,
-            "rayon": "Épicerie"
+            "rayon": "Épicerie salée"
           },
           {
             "id": "semoule-moyenne",
-            "nom": "Semoule moyenne",
-            "quantite": "500 g",
+            "nom": "Semoule de blé moyenne",
+            "marque": "U Premier Prix",
+            "format": "500 g",
+            "quantite": "1 paquet",
             "prix": 1.6,
-            "rayon": "Épicerie"
+            "rayon": "Épicerie salée"
           },
           {
             "id": "pois-chiches",
             "nom": "Pois chiches cuits",
-            "quantite": "240 g égouttés",
+            "marque": "U Premier Prix",
+            "format": "Bocal 240 g égouttés",
+            "quantite": "1 bocal",
             "prix": 1.65,
-            "rayon": "Épicerie"
+            "rayon": "Épicerie salée"
+          },
+          {
+            "id": "pain-complet",
+            "nom": "Pain complet en tranches",
+            "marque": "Marque U",
+            "format": "400 g",
+            "quantite": "1 paquet",
+            "prix": 1.85,
+            "rayon": "Boulangerie"
           },
           {
             "id": "poelee-legumes",
-            "nom": "Poêlée de légumes surgelés",
-            "quantite": "600 g",
+            "nom": "Poêlée de légumes nature",
+            "marque": "U Premier Prix",
+            "format": "600 g",
+            "quantite": "1 sachet",
             "prix": 2.6,
             "rayon": "Surgelés"
           },
           {
             "id": "huile-olive",
             "nom": "Huile d'olive vierge extra",
-            "quantite": "50 cl",
+            "marque": "Marque U",
+            "format": "50 cl",
+            "quantite": "1 bouteille",
             "prix": 5.9,
-            "rayon": "Basiques (studio vide)",
-            "basique": true
+            "rayon": "Huiles et condiments"
           },
           {
             "id": "sel-poivre",
             "nom": "Sel fin et poivre moulu",
-            "quantite": "2 flacons",
+            "marque": "U Premier Prix",
+            "format": "2 flacons",
+            "quantite": "1 lot",
             "prix": 2.8,
-            "rayon": "Basiques (studio vide)",
-            "basique": true
+            "rayon": "Huiles et condiments"
           },
           {
             "id": "herbes-provence",
             "nom": "Herbes de Provence",
+            "marque": "Marque U",
+            "format": "Flacon 30 g",
             "quantite": "1 flacon",
             "prix": 2.1,
-            "rayon": "Basiques (studio vide)",
-            "basique": true
+            "rayon": "Huiles et condiments"
           },
           {
             "id": "curry-doux",
             "nom": "Curry doux en poudre",
+            "marque": "Marque U",
+            "format": "Flacon 40 g",
             "quantite": "1 flacon",
             "prix": 2.25,
-            "rayon": "Basiques (studio vide)",
-            "basique": true
+            "rayon": "Huiles et condiments"
           },
           {
             "id": "vinaigre-balsamique",
             "nom": "Vinaigre balsamique",
-            "quantite": "25 cl",
+            "marque": "Marque U",
+            "format": "25 cl",
+            "quantite": "1 bouteille",
             "prix": 2.4,
-            "rayon": "Basiques (studio vide)",
-            "basique": true
+            "rayon": "Huiles et condiments"
           }
         ]
       },
@@ -197,7 +231,6 @@
     },
     {
       "date": "2027-01-05",
-      "lieu": "Arradon",
       "typeJour": "arradon",
       "cours": [
         {
@@ -226,7 +259,7 @@
         "proteines": 34,
         "ingredients": [
           { "nom": "Tortillas de blé", "quantite": "2 pièces", "articleId": "tortillas-ble" },
-          { "nom": "Thon au naturel (égoutté)", "quantite": "140 g (1 boîte)", "articleId": "thon-naturel" },
+          { "nom": "Thon au naturel (égoutté)", "quantite": "140 g", "articleId": "thon-naturel" },
           { "nom": "Fromage frais nature", "quantite": "75 g", "articleId": "fromage-frais" },
           { "nom": "Maïs doux (égoutté)", "quantite": "70 g", "articleId": "mais-doux" },
           { "nom": "Salade verte", "quantite": "50 g", "articleId": "salade-sachet" },
@@ -243,7 +276,6 @@
     },
     {
       "date": "2027-01-06",
-      "lieu": "Arradon",
       "typeJour": "arradon",
       "cours": [
         {
@@ -272,8 +304,8 @@
           { "nom": "Œufs", "quantite": "3 pièces", "articleId": "oeufs-6" },
           { "nom": "Pain complet", "quantite": "2 tranches", "articleId": "pain-complet" },
           { "nom": "Fromage frais nature", "quantite": "50 g", "articleId": "fromage-frais" },
-          { "nom": "Salade verte", "quantite": "75 g (reste)", "articleId": "salade-sachet" },
-          { "nom": "Tomates cerises", "quantite": "125 g (reste)", "articleId": "tomates-cerises" },
+          { "nom": "Salade verte", "quantite": "75 g", "articleId": "salade-sachet" },
+          { "nom": "Tomates cerises", "quantite": "125 g", "articleId": "tomates-cerises" },
           { "nom": "Huile d'olive et vinaigre balsamique", "quantite": "1 c. à café de chaque", "articleId": "vinaigre-balsamique" },
           { "nom": "Herbes de Provence, sel, poivre", "quantite": "Au goût", "articleId": "sel-poivre" }
         ],
@@ -287,7 +319,6 @@
     },
     {
       "date": "2027-01-07",
-      "lieu": "Arradon",
       "typeJour": "arradon",
       "cours": [
         {
@@ -315,7 +346,8 @@
         "dureeEstimee": 30,
         "caloriesEstimees": 150,
         "titre": "Haut du corps et abdos",
-        "groupes": ["Pectoraux", "Dos", "Bras", "Abdos"],
+        "groupes": ["Pectoraux", "Dos", "Biceps", "Abdos"],
+        "materiel": "Poids du corps · Sac chargé",
         "echauffement": [
           { "id": "echauffement-epaules", "duree": 120, "repos": 15 }
         ],
@@ -340,7 +372,7 @@
           { "nom": "Semoule moyenne", "quantite": "60 g", "articleId": "semoule-moyenne" },
           { "nom": "Pois chiches cuits (égouttés)", "quantite": "160 g", "articleId": "pois-chiches" },
           { "nom": "Poêlée de légumes surgelés", "quantite": "200 g", "articleId": "poelee-legumes" },
-          { "nom": "Feta", "quantite": "80 g (reste)", "articleId": "feta-150" },
+          { "nom": "Feta", "quantite": "80 g", "articleId": "feta-150" },
           { "nom": "Coulis de tomate nature", "quantite": "100 g", "articleId": "coulis-tomate" },
           { "nom": "Huile d'olive", "quantite": "1 c. à café", "articleId": "huile-olive" },
           { "nom": "Curry doux, sel, poivre", "quantite": "Au goût", "articleId": "curry-doux" }
@@ -355,9 +387,7 @@
     },
     {
       "date": "2027-01-08",
-      "lieu": "Arradon",
       "typeJour": "retour-parents",
-      "noteJour": "Retour à Pordic après les cours.",
       "cours": [
         {
           "debut": "08:30",
@@ -385,9 +415,7 @@
     },
     {
       "date": "2027-01-09",
-      "lieu": "Pordic",
       "typeJour": "chez-parents",
-      "noteJour": "Week-end à Pordic",
       "cours": [],
       "courses": null,
       "sport": null,
@@ -395,9 +423,7 @@
     },
     {
       "date": "2027-01-10",
-      "lieu": "Pordic",
       "typeJour": "chez-parents",
-      "noteJour": "Week-end à Pordic",
       "cours": [],
       "courses": null,
       "sport": null,

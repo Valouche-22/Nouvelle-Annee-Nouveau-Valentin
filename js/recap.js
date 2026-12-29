@@ -111,8 +111,8 @@ export function renderMonthlyRecapModal(recap, { markSeen = true } = {}) {
       <div class="modal-sheet" role="document" aria-labelledby="recap-modal-title">
         <div class="modal-head">
           <div>
-            <span class="pill pill--mint">Bilan mensuel</span>
-            <h2 id="recap-modal-title" class="modal-title" style="margin-top:8px">Bilan de ${escapeHtml(recap.monthLabel)}</h2>
+            <span class="pill pill--yellow">Bilan mensuel</span>
+            <h2 id="recap-modal-title" class="modal-title" style="margin-top:8px">${escapeHtml(recap.monthLabel)}</h2>
           </div>
           <button type="button" class="icon-btn" ${closeAttr} aria-label="Fermer le bilan mensuel">
             ${ICONS.close}
@@ -123,7 +123,7 @@ export function renderMonthlyRecapModal(recap, { markSeen = true } = {}) {
           Aucune séance enregistrée en ${escapeHtml(recap.monthLabel)}. Aucune estimation calculée sans données.
         </p>
 
-        <button type="button" class="btn btn--green btn--full" ${closeAttr}>
+        <button type="button" class="btn btn--primary btn--full" ${closeAttr}>
           Fermer
         </button>
       </div>
@@ -168,7 +168,7 @@ export function renderMonthlyRecapModal(recap, { markSeen = true } = {}) {
         </p>
       </div>
 
-      <button type="button" class="btn btn--green btn--full" ${closeAttr}>
+      <button type="button" class="btn btn--primary btn--full" ${closeAttr}>
         Fermer
       </button>
     </div>

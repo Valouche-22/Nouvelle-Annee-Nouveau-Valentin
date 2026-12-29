@@ -1,48 +1,48 @@
 :root {
   color-scheme: light;
 
-  /* Imposed vibrant editorial-sport palette */
-  --bg: #f6f3ec;
-  --bg-translucent: rgba(246, 243, 236, 0.94);
+  /* Imposed warm paprika / orange / sun-yellow / rose palette — ZERO dominant green, ZERO gradients */
+  --bg: #f7f1e8;
   --surface: #ffffff;
-  --surface-mint: #dce8df;
-  --surface-mint-soft: #eaf2ec;
-  --surface-cream-deep: #ede8dc;
+  --surface-warm: #fbf7f1;
+  --surface-dark: #39251f;
 
-  /* Core brand hues */
-  --green: #1e5b45;
-  --green-light: #256f54;
-  --green-dark: #154534;
-  --green-vivid: #2fa36b;
-  --green-vivid-hover: #258d5b;
+  /* Signature Paprika (Sport, Hero, Active Nav, Primary CTA, Progress) */
+  --paprika: #d94f35;
+  --paprika-hover: #c34129;
+  --paprika-ink: #ffffff;
 
-  /* High-energy accents (strict WCAG AA+ ink pairings) */
-  --coral: #ff6b4a;
-  --coral-hover: #f25836;
-  --coral-soft: #ffe6df;
-  --coral-ink: #1b231e;
-  --coral-text: #c93d1e;
+  /* Secondary Orange (Repas, Categories, Sets & Reps — dark ink #302A27 ONLY) */
+  --orange: #f2a65a;
+  --orange-soft: #fdead8;
 
-  --yellow: #ffc53d;
-  --yellow-soft: #fff2cc;
-  --yellow-ink: #232b26;
+  /* Accent Sun Yellow (Rest, Culinary highlights, Punctual accents — dark ink #302A27 ONLY) */
+  --yellow: #f4d35e;
+  --yellow-soft: #fdf4d4;
 
-  /* Typography ink */
-  --ink: #232b26;
-  --ink-secondary: #525b55;
-  --ink-on-green: #ffffff;
-  --ink-on-green-soft: #dce8df;
+  /* Accent Soft Rose (Repas & punctual accents — dark ink #302A27 ONLY) */
+  --rose: #e9a0a8;
+  --rose-soft: #fae5e8;
 
-  /* Borders */
-  --border: #e8e3d9;
-  --border-strong: #cfc8ba;
-  --border-mint: #c5d9ca;
+  /* Secondary Buttons & Progress Track */
+  --btn-sec-bg: #fbe6d9;
+  --btn-sec-hover: #f6d5c1;
+  --btn-sec-ink: #542e25;
+  --progress-track: #f5dfdf;
 
-  /* Danger (exit/abandon only) */
-  --danger: #b52b27;
-  --danger-soft: #fdebe9;
+  /* Functional semantic accents (tiny validation tick ONLY for green!) */
+  --success: #477a55;
+  --danger: #b83232;
+  --danger-soft: #fdeaea;
 
-  /* Self-hosted modern typography */
+  /* Ink & Borders */
+  --ink: #302a27;
+  --ink-secondary: #71665f;
+  --ink-on-dark: #ffffff;
+  --border: #e8ded3;
+  --border-strong: #d5c5b5;
+
+  /* Self-hosted typography */
   --font-display: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -50,15 +50,14 @@
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
-  --radius-xl: 22px;
+  --radius-xl: 20px;
   --radius-pill: 999px;
 
-  /* Spacing & layout */
-  --mobile-nav-height: 68px;
-  --content-max: 620px;
-  --content-desktop: 920px;
+  /* Layout */
+  --mobile-nav-height: 66px;
+  --content-max: 640px;
 
-  /* Crisp tactile motion */
+  /* Tactile motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
   --duration-fast: 150ms;

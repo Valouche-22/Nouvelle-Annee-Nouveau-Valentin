@@ -1,6 +1,6 @@
-const CACHE_NAME = 'sport-repas-shell-v4';
-const DATA_CACHE = 'sport-repas-data-v4';
-const MEDIA_CACHE = 'sport-repas-media-v4';
+const CACHE_NAME = 'mon-programme-shell-v5';
+const DATA_CACHE = 'mon-programme-data-v5';
+const MEDIA_CACHE = 'mon-programme-media-v5';
 
 const APP_SHELL = [
   './',
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './js/date.js',
   './js/groceries.js',
   './js/history.js',
+  './js/library.js',
   './js/meal.js',
   './js/media.js',
   './js/recap.js',
@@ -28,6 +29,7 @@ const APP_SHELL = [
   './assets/fonts/manrope-700-normal-latin.woff2',
   './assets/fonts/manrope-800-normal-latin.woff2',
   './assets/fonts/dm-sans-400-normal-latin.woff2',
+  './assets/fonts/dm-sans-500-normal-latin.woff2',
   './assets/fonts/dm-sans-600-normal-latin.woff2',
   './assets/fonts/dm-sans-700-normal-latin.woff2',
 ];
@@ -101,7 +103,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Always prefer fresh daily data for Muse's 6 AM updates
+  // Always prefer fresh network data for daily planning & 120-exercise database
   if (
     url.pathname.endsWith('/data/planning.json') ||
     url.pathname.endsWith('/data/exercises.json')
@@ -110,7 +112,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Aggressive cache for stable portrait exercise videos, posters, and self-hosted fonts
+  // Aggressive cache for stable posters, videos (non-range), and self-hosted fonts
   if (
     url.pathname.includes('/assets/videos/') ||
     url.pathname.includes('/assets/images/') ||

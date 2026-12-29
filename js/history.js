@@ -1,10 +1,10 @@
 import { formatDurationSummary, formatShortDate } from './date.js';
 import { getWorkoutHistory } from './store.js';
-import { escapeHtml } from './ui.js';
+import { escapeHtml, ICONS } from './ui.js';
 
 /**
- * Ultra-discreet workout history placed at the bottom of the Sport screen.
- * Never shows zero counters or decorative charts.
+ * Discreet history block at the bottom of Sport.
+ * Zero unlabelled zero-counters, zero decorative graphs.
  */
 export function renderDiscreetHistorySection({ firstWorkoutLabel = 'jeudi 7 janvier' } = {}) {
   const history = getWorkoutHistory();
@@ -24,7 +24,10 @@ export function renderDiscreetHistorySection({ firstWorkoutLabel = 'jeudi 7 janv
 
   return `
     <section aria-labelledby="heading-history">
-      <h2 id="heading-history" class="section-heading">Historique (${history.length})</h2>
+      <div class="section-row-head">
+        <h2 id="heading-history" class="section-heading">Historique</h2>
+        <span class="pill pill--blush tabular">${history.length} ${history.length > 1 ? 'séances' : 'séance'}</span>
+      </div>
       <div class="card">
         ${history
           .slice(0, 12)
@@ -38,7 +41,10 @@ export function renderDiscreetHistorySection({ firstWorkoutLabel = 'jeudi 7 janv
             return `
               <div class="history-row">
                 <div>
-                  <div class="history-title">${escapeHtml(entry.titre)}</div>
+                  <div class="history-title">
+                    <span class="done-tick" aria-hidden="true">${ICONS.check}</span>
+                    ${escapeHtml(entry.titre)}
+                  </div>
                   <div class="history-sub">${escapeHtml(sub)}</div>
                 </div>
                 <div class="history-meta tabular">

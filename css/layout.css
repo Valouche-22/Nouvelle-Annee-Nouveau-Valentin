@@ -1,15 +1,15 @@
-/* Desktop Floating Pill Nav (zero logo, zero title, 3 tabs only) */
+/* Desktop Compact Centered Pill Navigation (3 tabs only, zero logo, never covers content) */
 .desktop-nav {
   display: none;
 }
 
-/* Offline notice (only visible when offline) */
+/* Offline Notice */
 .status-bar {
   background: var(--yellow-soft);
   border-bottom: 1px solid var(--yellow);
   color: var(--ink);
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .status-bar-inner {
@@ -19,11 +19,11 @@
   text-align: center;
 }
 
-/* Main Content Container */
+/* Main Centered Column (640px max — crisp mobile-first focus) */
 .app-main {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: calc(16px + env(safe-area-inset-top)) 18px calc(var(--mobile-nav-height) + 32px + env(safe-area-inset-bottom));
+  padding: calc(18px + env(safe-area-inset-top)) 18px calc(var(--mobile-nav-height) + 34px + env(safe-area-inset-bottom));
 }
 
 .view-root {
@@ -41,7 +41,7 @@
   }
 }
 
-/* Fixed Mobile Bottom Nav (3 sections: Accueil, Sport, Repas) */
+/* Mobile Fixed Bottom Navigation (3 tabs: Accueil, Sport, Repas) */
 .mobile-nav {
   position: fixed;
   left: 0;
@@ -53,9 +53,7 @@
   gap: 8px;
   height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
   padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--surface);
   border-top: 1px solid var(--border);
 }
 
@@ -63,7 +61,7 @@
   min-height: 48px;
   padding: 6px 10px;
   border-radius: var(--radius-pill);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-secondary);
   display: inline-flex;
@@ -81,7 +79,7 @@
 }
 
 .mobile-nav-btn[aria-current='page'] {
-  background: var(--green);
+  background: var(--paprika);
   color: #ffffff;
   font-weight: 700;
 }
@@ -94,10 +92,10 @@
 .app-toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--mobile-nav-height) + 16px + env(safe-area-inset-bottom));
+  bottom: calc(var(--mobile-nav-height) + 14px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 80;
-  background: var(--green);
+  background: var(--surface-dark);
   color: #ffffff;
   font-size: 0.875rem;
   font-weight: 600;
@@ -118,29 +116,28 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-top: 8px;
 }
 
 .skeleton-line {
   height: 16px;
   border-radius: 8px;
-  background: var(--surface-cream-deep);
+  background: var(--border);
 }
 
 .skeleton-sm {
-  width: 120px;
+  width: 140px;
 }
 
 .skeleton-lg {
-  width: 68%;
+  width: 65%;
   height: 34px;
 }
 
 .skeleton-card {
   width: 100%;
-  height: 200px;
+  height: 190px;
   border-radius: var(--radius-xl);
-  background: var(--surface-mint);
+  background: var(--btn-sec-bg);
 }
 
 /* Smallest Phones (360px) */
@@ -157,32 +154,37 @@
   }
 
   .mobile-nav-btn {
-    font-size: 0.78125rem;
+    font-size: 0.8125rem;
     gap: 5px;
     padding: 6px 6px;
   }
 }
 
-/* Desktop Intentional Editorial Layout */
-@media (min-width: 780px) {
+/* Desktop (clean centered nav above column — never overlays anchored headings) */
+@media (min-width: 760px) {
   .desktop-nav {
     position: sticky;
-    top: 16px;
+    top: 0;
     z-index: 40;
-    width: fit-content;
-    margin: 20px auto 0;
-    padding: 6px;
+    background: var(--bg);
+    padding: 16px 18px 10px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .desktop-nav-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px;
     border-radius: var(--radius-pill);
     background: var(--surface);
     border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 6px;
   }
 
   .nav-pill {
     min-height: 44px;
-    padding: 0 20px;
+    padding: 0 22px;
     border-radius: var(--radius-pill);
     font-size: 0.9375rem;
     font-weight: 600;
@@ -192,17 +194,16 @@
     gap: 8px;
     white-space: nowrap;
     transition: background var(--duration-fast) var(--ease-out),
-      color var(--duration-fast) var(--ease-out),
-      transform var(--duration-fast) var(--ease-out);
+      color var(--duration-fast) var(--ease-out);
   }
 
   .nav-pill:hover {
     color: var(--ink);
-    background: var(--surface-mint-soft);
+    background: var(--btn-sec-bg);
   }
 
   .nav-pill[aria-current='page'] {
-    background: var(--green);
+    background: var(--paprika);
     color: #ffffff;
     font-weight: 700;
   }
@@ -212,15 +213,10 @@
   }
 
   .app-main {
-    max-width: var(--content-desktop);
-    padding: 28px 28px 64px;
-  }
-
-  .status-bar-inner {
-    max-width: var(--content-desktop);
+    padding: 16px 20px 72px;
   }
 
   .app-toast {
-    bottom: 28px;
+    bottom: 24px;
   }
 }

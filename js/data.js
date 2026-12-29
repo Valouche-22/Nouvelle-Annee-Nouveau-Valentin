@@ -5,10 +5,13 @@ import {
   getShortDayLabel,
   timeToMinutes,
 } from './date.js';
+import { normalizeSearch } from './ui.js';
 
 export const DEFAULT_LAUNCH_DATE = '2027-01-04';
 export const DEFAULT_LAUNCH_WEEK_END = '2027-01-10';
 export const DEFAULT_SPORT_START = '2027-01-07';
+
+export const STRENGTH_GROUPS = ['Pectoraux', 'Dos', 'Biceps', 'Triceps', 'Épaules', 'Abdos'];
 
 export function buildExerciseCatalog(exerciseData) {
   const map = new Map();
@@ -18,7 +21,65 @@ export function buildExerciseCatalog(exerciseData) {
       map.set(ex.id, ex);
     }
   }
-  return { map, list };
+  const strengthList = list.filter((ex) => ex.categorie === 'musculation' || (!ex.categorie && ex.groupe !== 'Échauffement' && ex.groupe !== 'Retour au calme'));
+  const mobilityList = list.filter((ex) => ex.categorie === 'echauffement' || ex.categorie === 'retour');
+
+  const groupCounts = { Tous: strengthList.length };
+  for (const g of STRENGTH_GROUPS) {
+    groupCounts[g] = strengthList.filter((ex) => ex.groupe === g).length;
+  }
+
+  return { map, list, strengthList, mobilityList, groupCounts };
+}
+
+/**
+ * Pure client-side search & multi-facet filtering for the 120+ exercise library.
+ * Matches French name, synonyms, primary/secondary groups, and equipment.
+ */
+export function filterExercises(
+  strengthList,
+  {
+    query = '',
+    group = 'Tous',
+    equipment = 'Tous',
+    level = 'Tous',
+    moveType = 'Tous',
+    onlyFavorites = false,
+    favoritesSet = new Set(),
+  } = {}
+) {
+  const q = normalizeSearch(query);
+  const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+  return (Array.isArray(strengthList) ? strengthList : []).filter((ex) => {
+    if (group !== 'Tous' && ex.groupe !== group) return false;
+
+    if (equipment === 'Studio') {
+      if (!ex.studioCompatible) return false;
+    } else if (equipment !== 'Tous' && ex.materielCategorie !== equipment) {
+      return false;
+    }
+
+    if (level !== 'Tous' && ex.niveau !== level) return false;
+    if (moveType !== 'Tous' && ex.typeMouvement !== moveType) return false;
+    if (onlyFavorites && !favoritesSet.has(ex.id)) return false;
+
+    if (tokens.length > 0) {
+      const hay = normalizeSearch(
+        [
+          ex.nom,
+          ex.groupe,
+          ...(ex.groupesSecondaires || []),
+          ...(ex.synonymes || []),
+          ex.materiel,
+          ex.materielCategorie,
+        ].join(' ')
+      );
+      if (!tokens.every((t) => hay.includes(t))) return false;
+    }
+
+    return true;
+  });
 }
 
 export function getLaunchBounds(planning) {
@@ -35,10 +96,6 @@ export function getLaunchBounds(planning) {
   return { debut, finSemaine };
 }
 
-/**
- * Before Monday 4 January 2027, opens directly on 2027-01-04 without empty screen.
- * From 4 January 2027 onward, opens on the real current date.
- */
 export function getDefaultDisplayDate(planning, realTodayIso) {
   const { debut } = getLaunchBounds(planning);
   if (realTodayIso && realTodayIso < debut) {
@@ -47,12 +104,6 @@ export function getDefaultDisplayDate(planning, realTodayIso) {
   return realTodayIso || debut;
 }
 
-/**
- * Temporary 7-day selector (4–10 Jan 2027) is active while:
- * - realToday <= finSemaineLancement (2027-01-10), AND
- * - planning.json provides at least 3 days in that launch week.
- * Automatically disables itself on Monday 11 January 2027 (or when Muse pushes a 2-day rolling file).
- */
 export function isFirstWeekMode(planning, realTodayIso) {
   const { debut, finSemaine } = getLaunchBounds(planning);
   if (!realTodayIso || realTodayIso > finSemaine) {
@@ -71,12 +122,11 @@ export function getLaunchWeekDays(planning) {
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((j) => ({
       date: j.date,
-      lieu: j.lieu || '',
       typeJour: j.typeJour || 'arradon',
       shortDay: getShortDayLabel(j.date),
       dayNum: getDayNumber(j.date),
       hasSport: Boolean(j.sport && isSportAllowedOnDate(j.date, sportDebut)),
-      hasCourses: Boolean(j.courses?.articles?.length > 0),
+      hasCourses: dayHasCourses(j),
       hasRepas: Boolean(j.repas?.nom),
       coursCount: Array.isArray(j.cours) ? j.cours.length : 0,
       day: j,
@@ -126,18 +176,21 @@ export function resolveExercise(raw, libraryMap, phaseType = 'exercice') {
       ? Math.max(5, Number(raw.duree ?? base?.dureeDefaut ?? 30) || 30)
       : null;
 
-  const points =
-    Array.isArray(raw.points) && raw.points.length > 0
-      ? raw.points
-      : Array.isArray(base?.points)
-        ? base.points
+  const consignes =
+    Array.isArray(raw.consignes) && raw.consignes.length > 0
+      ? raw.consignes
+      : Array.isArray(base?.consignes)
+        ? base.consignes
         : [];
 
   return {
     id: raw.id || base?.id || `custom-${Math.random().toString(36).slice(2, 8)}`,
     nom: raw.nom || base?.nom || formatFallbackName(raw.id),
     groupe: raw.groupe || base?.groupe || 'Haut du corps',
-    sousGroupe: raw.sousGroupe || base?.sousGroupe || '',
+    groupesSecondaires: raw.groupesSecondaires || base?.groupesSecondaires || [],
+    niveau: raw.niveau || base?.niveau || 'Débutant',
+    typeMouvement: raw.typeMouvement || base?.typeMouvement || 'Polyarticulaire',
+    studioCompatible: raw.studioCompatible ?? base?.studioCompatible ?? true,
     phaseType,
     type: inferredType,
     series,
@@ -148,16 +201,19 @@ export function resolveExercise(raw, libraryMap, phaseType = 'exercice') {
     repos,
     charge: raw.charge || '',
     materiel: raw.materiel || base?.materiel || '',
+    materielCategorie: raw.materielCategorie || base?.materielCategorie || '',
     video: raw.video || base?.video || '',
+    youtubeId: raw.youtubeId || base?.youtubeId || '',
     poster: raw.poster || base?.poster || '',
-    objectPosition: raw.objectPosition || base?.objectPosition || '',
+    videoSource: raw.videoSource || base?.videoSource || null,
+    videoLicence: raw.videoLicence || base?.videoLicence || null,
     consigne:
       raw.consigne ||
       base?.consigne ||
+      consignes[1] ||
       'Mouvement propre, contrôlé, respiration régulière.',
-    points,
-    varianteFacile: raw.varianteFacile || base?.varianteFacile || '',
-    varianteDifficile: raw.varianteDifficile || base?.varianteDifficile || '',
+    consignes,
+    erreurFrequente: raw.erreurFrequente || base?.erreurFrequente || '',
   };
 }
 
@@ -206,8 +262,9 @@ export function getEffectiveSport(day, sportDebut, libraryMap) {
     fin,
     dureeEstimee,
     caloriesEstimees,
-    titre: day.sport.titre || groupes.join(' · ') || 'Séance du jour',
+    titre: day.sport.titre || groupes.join(' · ') || 'Séance',
     groupes,
+    materiel: day.sport.materiel || '',
     echauffement,
     exercices,
     retourAuCalme,
@@ -238,34 +295,27 @@ export function findNextWorkoutDay(planning, fromDateIso, libraryMap) {
   return sorted.find((j) => getEffectiveSport(j, sportDebut, libraryMap)) || null;
 }
 
-export function getSwapAlternatives(currentExercise, exerciseList, usedIds = []) {
-  if (!currentExercise || !Array.isArray(exerciseList)) return [];
+/**
+ * Strictly returns replacement exercises belonging to the SAME primary muscle group,
+ * prioritizing studio-compatible exercises and those with local demonstration videos.
+ */
+export function getSwapAlternatives(currentExercise, strengthList, usedIds = []) {
+  if (!currentExercise || !Array.isArray(strengthList)) return [];
   const used = new Set(usedIds);
-  const sameGroup = exerciseList.filter(
-    (ex) =>
-      ex.categorie !== 'echauffement' &&
-      ex.categorie !== 'retour' &&
-      ex.id !== currentExercise.id &&
-      ex.groupe === currentExercise.groupe &&
-      !used.has(ex.id)
-  );
-  if (sameGroup.length > 0) return sameGroup;
-
-  return exerciseList
+  return strengthList
     .filter(
       (ex) =>
-        ex.categorie !== 'echauffement' &&
-        ex.categorie !== 'retour' &&
+        ex.categorie === 'musculation' &&
         ex.id !== currentExercise.id &&
+        ex.groupe === currentExercise.groupe &&
         !used.has(ex.id)
     )
-    .slice(0, 4);
+    .sort((a, b) => {
+      const score = (e) => (e.studioCompatible ? 4 : 0) + (e.video ? 2 : e.youtubeId ? 1 : 0);
+      return score(b) - score(a) || a.nom.localeCompare(b.nom, 'fr');
+    });
 }
 
-/**
- * Pure chronological list helper (used for class status & next-event resolution).
- * Never includes transport / bus entries.
- */
 export function buildTimeline(
   day,
   { sportDebut, libraryMap, isRealToday = false, nowMinutes = null, workoutDone = false } = {}
@@ -277,7 +327,7 @@ export function buildTimeline(
   if (Array.isArray(day.cours)) {
     for (const c of day.cours) {
       if (!c || !c.titre) continue;
-      const subParts = [c.type, c.enseignant, c.lieu].filter(Boolean);
+      const subParts = [c.type, c.enseignant].filter(Boolean);
       items.push({
         order: order++,
         kind: 'cours',
@@ -295,7 +345,7 @@ export function buildTimeline(
       kind: 'courses',
       debut: day.courses.debut || '',
       fin: day.courses.fin || '',
-      titre: day.courses.magasin || 'Super U Arradon',
+      titre: 'Courses',
       sub: `${day.courses.articles.length} articles`,
     });
   }
@@ -390,7 +440,6 @@ export function computeGroceryTotals(courses, checkedMap = {}) {
 
   const totalArticles = articles.length;
   const progressPct = totalArticles > 0 ? Math.round((articlesCoches / totalArticles) * 100) : 0;
-  const budgetMax = Number(courses?.budgetMax) || 50;
 
   return {
     totalEstime: Math.round(totalEstime * 100) / 100,
@@ -398,8 +447,6 @@ export function computeGroceryTotals(courses, checkedMap = {}) {
     totalArticles,
     articlesCoches,
     progressPct,
-    budgetMax,
-    estAuDessusBudget: totalEstime > budgetMax,
   };
 }
 

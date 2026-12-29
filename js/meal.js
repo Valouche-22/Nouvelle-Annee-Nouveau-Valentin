@@ -1,17 +1,8 @@
 import { formatHourFr } from './date.js';
 import { escapeHtml } from './ui.js';
 
-function getMainIngredientsLine(repas) {
-  const list = Array.isArray(repas?.ingredients) ? repas.ingredients : [];
-  return list
-    .slice(0, 4)
-    .map((ing) => (typeof ing === 'string' ? ing : ing.nom || ''))
-    .filter(Boolean)
-    .join(' · ');
-}
-
 /**
- * Concise dinner preview card for Accueil (Soft Mint surface, zero full-recipe duplication).
+ * Compact warm orange dinner summary card for Accueil (zero full-recipe duplication).
  */
 export function renderHomeMealCard(day) {
   const repas = day?.repas;
@@ -19,23 +10,17 @@ export function renderHomeMealCard(day) {
 
   const totalMin =
     (Number(repas.tempsPreparation) || 0) + (Number(repas.tempsCuisson) || 0);
-  const mainLine = getMainIngredientsLine(repas);
 
   return `
-    <section class="card--mint" aria-labelledby="home-meal-title">
+    <section class="home-meal-card" aria-labelledby="home-meal-title">
       <div class="hero-top" style="margin-bottom:10px">
-        <span class="pill pill--green">Repas du soir</span>
-        ${repas.heure ? `<span class="pill pill--yellow tabular">${escapeHtml(formatHourFr(repas.heure))}</span>` : ''}
+        <span class="pill pill--yellow">${repas.heure ? `Dîner · ${escapeHtml(formatHourFr(repas.heure))}` : 'Dîner'}</span>
+        ${totalMin > 0 ? `<span class="pill pill--white display-num">${totalMin} min</span>` : ''}
       </div>
 
-      <div class="meal-preview-head">
-        <h2 id="home-meal-title" class="card-title">${escapeHtml(repas.nom)}</h2>
-        ${totalMin > 0 ? `<div class="meal-big-min display-num">${totalMin} min</div>` : ''}
-      </div>
+      <h2 id="home-meal-title" class="card-title">${escapeHtml(repas.nom)}</h2>
 
-      ${mainLine ? `<p class="meal-preview-ingredients">${escapeHtml(mainLine)}</p>` : ''}
-
-      <div class="meal-preview-foot">
+      <div class="hero-actions" style="margin-top:14px">
         <button type="button" class="btn btn--white btn--full" data-open-food-recipe>
           Voir la recette →
         </button>
@@ -45,7 +30,7 @@ export function renderHomeMealCard(day) {
 }
 
 /**
- * Full dinner view inside Repas tab (no date/place repetition, calories shown ONCE discreetly).
+ * Full dinner detail inside Repas tab (Orange culinary hero + Rose/Yellow accents + White recipe).
  */
 export function renderRepasDetail(day) {
   const repas = day?.repas;
@@ -55,12 +40,12 @@ export function renderRepasDetail(day) {
   const cook = Number(repas.tempsCuisson) || 0;
   const totalMin = prep + cook;
 
-  const timeDetail =
+  const timeSub =
     prep > 0 && cook > 0
       ? `Prép. ${prep} min · Cuisson ${cook} min`
       : prep > 0
-        ? `Sans cuisson · Prép. ${prep} min`
-        : `${totalMin} min`;
+        ? 'Sans cuisson'
+        : '';
 
   const estParts = [];
   if (Number(repas.calories) > 0) estParts.push(`~${repas.calories} kcal`);
@@ -94,27 +79,27 @@ export function renderRepasDetail(day) {
     .join('');
 
   return `
-    <div class="section-stack" id="section-repas">
+    <div class="section-stack scroll-anchor" id="section-repas">
       <section class="meal-hero" aria-labelledby="meal-hero-title">
         <div class="meal-hero-top">
-          <span class="pill pill--green">Repas du soir</span>
-          ${repas.heure ? `<span class="pill pill--yellow tabular">${escapeHtml(formatHourFr(repas.heure))}</span>` : ''}
+          ${repas.heure ? `<span class="pill pill--yellow tabular">${escapeHtml(formatHourFr(repas.heure))}</span>` : '<span class="pill pill--yellow">Dîner</span>'}
+          ${Number(repas.proteines) > 0 ? `<span class="pill pill--rose tabular">~${repas.proteines} g protéines</span>` : ''}
         </div>
-        <h1 id="meal-hero-title" class="meal-hero-title">${escapeHtml(repas.nom)}</h1>
+        <h2 id="meal-hero-title" class="meal-hero-title">${escapeHtml(repas.nom)}</h2>
         <div class="meal-hero-metrics">
           <div>
             <div class="meal-metric-big display-num">${totalMin} min</div>
-            <div class="meal-metric-sub">${escapeHtml(timeDetail)}</div>
+            ${timeSub ? `<div class="meal-metric-sub">${escapeHtml(timeSub)}</div>` : ''}
           </div>
           ${estLine ? `<div class="meal-metric-sub tabular">${escapeHtml(estLine)}</div>` : ''}
         </div>
       </section>
 
       <section class="card">
-        <h2 class="recipe-subhead">Ingrédients (1 personne)</h2>
+        <h3 class="recipe-subhead">Ingrédients (1 personne)</h3>
         <ul>${ingredientsHtml}</ul>
 
-        <h2 class="recipe-subhead recipe-subhead--steps">Préparation</h2>
+        <h3 class="recipe-subhead recipe-subhead--steps">Préparation</h3>
         <ol class="step-list">${stepsHtml}</ol>
       </section>
     </div>

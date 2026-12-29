@@ -5,6 +5,7 @@ const KEYS = {
   history: 'valentin.workoutHistory',
   pausedWorkout: 'valentin.pausedWorkout',
   seenRecaps: 'valentin.seenMonthlyRecaps',
+  favorites: 'valentin.favoriteExercises',
   groceryPrefix: 'valentin.groceries.',
 };
 
@@ -57,6 +58,20 @@ export function setSoundEnabled(enabled) {
   writeRaw(KEYS.sound, enabled ? 'on' : 'off');
 }
 
+export function getFavoriteExercises() {
+  const list = readJson(KEYS.favorites, []);
+  return new Set(Array.isArray(list) ? list.filter((x) => typeof x === 'string') : []);
+}
+
+export function toggleFavoriteExercise(exerciseId) {
+  if (!exerciseId) return getFavoriteExercises();
+  const favs = getFavoriteExercises();
+  if (favs.has(exerciseId)) favs.delete(exerciseId);
+  else favs.add(exerciseId);
+  writeRaw(KEYS.favorites, JSON.stringify([...favs]));
+  return favs;
+}
+
 export function getGroceryChecks(dateIso) {
   if (!dateIso) return {};
   const data = readJson(`${KEYS.groceryPrefix}${dateIso}`, {});
@@ -94,7 +109,7 @@ export function saveWorkoutSession(entry) {
   const record = {
     id: `${entry.date}-${Date.now()}`,
     date: entry.date,
-    titre: entry.titre || 'Séance du jour',
+    titre: entry.titre || 'Séance',
     groupes: Array.isArray(entry.groupes) ? entry.groupes : [],
     dureeSecondes: Math.max(0, Math.round(Number(entry.dureeSecondes) || 0)),
     exercicesFaits: Number(entry.exercicesFaits) || 0,

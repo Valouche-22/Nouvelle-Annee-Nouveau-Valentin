@@ -1,5 +1,8 @@
 /* ==========================================================================
-   Full-Screen Focus Workout Player (Portrait Autoplay Video + Thumb Controls)
+   Full-Screen Mobile-First Focus Workout Player
+   - Fixed bottom action bar (always visible without scrolling!)
+   - Paprika active + Orange sets/reps + Sun Yellow Rest
+   - Swap opens as overlaid drawer (never pushes buttons below the fold!)
    ========================================================================== */
 .workout-overlay {
   position: fixed;
@@ -20,13 +23,13 @@
 .workout-progress-bar {
   width: 100%;
   height: 5px;
-  background: var(--surface-mint);
+  background: var(--progress-track);
   flex-shrink: 0;
 }
 
 .workout-progress-fill {
   height: 100%;
-  background: var(--green-vivid);
+  background: var(--paprika);
   transition: width 240ms var(--ease-out);
 }
 
@@ -34,7 +37,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -45,7 +48,7 @@
   font-family: var(--font-display);
   font-size: 0.9375rem;
   font-weight: 800;
-  color: var(--green);
+  color: var(--paprika);
   text-align: center;
 }
 
@@ -62,10 +65,10 @@
   max-width: 560px;
   width: 100%;
   margin: 0 auto;
-  padding: 14px 18px 16px;
+  padding: 12px 18px 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .workout-head-row {
@@ -77,42 +80,39 @@
 
 .workout-ex-name {
   font-family: var(--font-display);
-  font-size: clamp(1.375rem, 5.5vw, 1.75rem);
+  font-size: clamp(1.25rem, 5.2vw, 1.625rem);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.025em;
   color: var(--ink);
 }
 
-/* Centered Portrait Video Stage inside Focus Mode */
+/* Compact Portrait Video Stage inside Focus Mode (fits comfortably above fixed footer) */
 .workout-stage-video {
   width: 100%;
-  max-width: 310px;
+  max-width: 280px;
   margin: 0 auto;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  border: 2px solid var(--border);
 }
 
 .workout-stage-video .portrait-video-wrap {
-  max-height: 44dvh;
+  max-height: 38dvh;
 }
 
-/* Target / Timer Strip */
+/* Orange Sets/Reps or Paprika Timed Strip */
 .workout-target-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 14px 18px;
-  background: var(--green);
-  color: #ffffff;
+  background: var(--orange);
+  color: var(--ink);
   border-radius: var(--radius-lg);
-  transition: background 180ms var(--ease-out);
 }
 
-.workout-target-strip.is-validated {
-  background: var(--green-vivid);
+.workout-target-strip--timed {
+  background: var(--surface-dark);
+  color: #ffffff;
 }
 
 .workout-target-main {
@@ -121,7 +121,6 @@
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
-  color: #ffffff;
 }
 
 .workout-target-main.is-finished {
@@ -130,9 +129,9 @@
 
 .workout-target-sub {
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--ink-on-green-soft);
+  font-weight: 700;
   margin-top: 3px;
+  opacity: 0.86;
 }
 
 .workout-timer-actions {
@@ -143,39 +142,33 @@
 }
 
 .workout-cue-line {
-  padding: 12px 16px;
+  padding: 12px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   font-size: 0.9375rem;
-  line-height: 1.48;
+  line-height: 1.45;
   color: var(--ink);
 }
 
-/* Full-Immersion Deep Green Rest Screen */
+/* Rest Screen — Bold Sun Yellow #F4D35E & Dark Cocoa #39251F */
 .workout-overlay.is-rest-phase {
-  background: linear-gradient(160deg, var(--green) 0%, var(--green-light) 100%);
-  color: #ffffff;
+  background: var(--yellow);
+  color: var(--ink);
 }
 
 .workout-overlay.is-rest-phase .workout-topbar {
-  background: rgba(21, 69, 52, 0.72);
-  border-bottom-color: rgba(255, 255, 255, 0.14);
+  background: var(--yellow);
+  border-bottom-color: rgba(48, 42, 39, 0.14);
 }
 
 .workout-overlay.is-rest-phase .workout-step-meta {
-  color: var(--yellow);
-}
-
-.workout-overlay.is-rest-phase .icon-btn {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: transparent;
-  color: #ffffff;
+  color: var(--ink);
 }
 
 .workout-overlay.is-rest-phase .workout-footer {
-  background: rgba(21, 69, 52, 0.82);
-  border-top-color: rgba(255, 255, 255, 0.14);
+  background: var(--yellow);
+  border-top-color: rgba(48, 42, 39, 0.14);
 }
 
 .rest-screen {
@@ -185,17 +178,17 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 16px;
-  padding: 16px 0;
+  gap: 14px;
+  padding: 12px 0;
 }
 
 .rest-timer {
   font-family: var(--font-display);
-  font-size: clamp(4rem, 18vw, 5.5rem);
+  font-size: clamp(4.25rem, 19vw, 5.75rem);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
-  color: var(--yellow);
+  color: var(--ink);
 }
 
 .rest-controls {
@@ -207,9 +200,10 @@
   width: 100%;
   max-width: 420px;
   margin-top: 8px;
-  padding: 16px 18px;
+  padding: 14px 16px;
   background: var(--surface);
   color: var(--ink);
+  border: 1px solid rgba(48, 42, 39, 0.12);
   border-radius: var(--radius-lg);
   text-align: left;
   display: flex;
@@ -218,12 +212,12 @@
 }
 
 .rest-next-thumb {
-  width: 56px;
-  height: 74px;
+  width: 54px;
+  height: 72px;
   border-radius: var(--radius-sm);
   object-fit: cover;
   flex-shrink: 0;
-  background: var(--green-dark);
+  background: var(--surface-dark);
 }
 
 .rest-next-title {
@@ -235,8 +229,8 @@
 
 .rest-next-spec {
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--green);
+  font-weight: 700;
+  color: var(--paprika);
   margin-top: 2px;
 }
 
@@ -244,20 +238,20 @@
 .done-screen {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 6px 0;
+  gap: 16px;
+  padding: 4px 0;
 }
 
 .done-banner {
-  background: linear-gradient(155deg, var(--green) 0%, var(--green-light) 100%);
+  background: var(--paprika);
   color: #ffffff;
   border-radius: var(--radius-xl);
-  padding: 24px 20px;
+  padding: 22px 20px;
 }
 
 .done-title {
   font-family: var(--font-display);
-  font-size: 1.875rem;
+  font-size: 1.75rem;
   font-weight: 800;
   line-height: 1.15;
   color: #ffffff;
@@ -266,7 +260,7 @@
 
 .done-sub {
   font-size: 0.9375rem;
-  color: var(--ink-on-green-soft);
+  opacity: 0.9;
   margin-top: 4px;
 }
 
@@ -286,9 +280,9 @@
 
 .done-metric-val {
   font-family: var(--font-display);
-  font-size: 1.3125rem;
+  font-size: 1.25rem;
   font-weight: 800;
-  color: var(--green);
+  color: var(--paprika);
 }
 
 .done-metric-lbl {
@@ -298,34 +292,88 @@
   margin-top: 3px;
 }
 
-/* Swap & Exit Bars */
-.swap-panel {
-  background: var(--surface-mint);
-  border-bottom: 1px solid var(--border-mint);
-  padding: 14px 16px;
+/* Swap Drawer Overlay (NEVER pushes footer buttons below the fold!) */
+.swap-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(48, 42, 39, 0.52);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
 }
 
-.swap-panel-inner {
-  max-width: 560px;
-  margin: 0 auto;
+.swap-drawer {
+  width: 100%;
+  max-width: 520px;
+  max-height: 76dvh;
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.swap-head {
+.swap-drawer-head {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
-  font-size: 0.875rem;
-  font-weight: 700;
+  gap: 10px;
+}
+
+.swap-drawer-title {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 800;
   color: var(--ink);
 }
 
-.swap-options {
+.swap-drawer-list {
+  overflow-y: auto;
+  padding: 8px 14px 16px;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
 }
 
+.swap-item-btn {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-warm);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.swap-item-btn:hover {
+  border-color: var(--paprika);
+  background: var(--btn-sec-bg);
+}
+
+.swap-item-name {
+  display: block;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.swap-item-meta {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+  margin-top: 3px;
+  line-height: 1.3;
+}
+
+/* Exit confirmation inline bar */
 .workout-confirm {
   padding: 12px 16px;
   background: var(--yellow-soft);
@@ -338,6 +386,7 @@
   gap: 10px;
   font-size: 0.9375rem;
   font-weight: 700;
+  flex-shrink: 0;
 }
 
 .workout-confirm-actions {
@@ -347,7 +396,7 @@
 }
 
 .btn--danger-text {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
   color: var(--danger);
@@ -358,12 +407,13 @@
   background: var(--danger-soft);
 }
 
-/* Footer Thumb Controls */
+/* Fixed Bottom Thumb Bar (ALWAYS visible without scrolling!) */
 .workout-footer {
   border-top: 1px solid var(--border);
   background: var(--surface);
-  padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
   flex-shrink: 0;
+  z-index: 5;
 }
 
 .workout-footer-inner {
@@ -376,6 +426,10 @@
 
 .workout-nav-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
+}
+
+.workout-nav-row--two {
+  grid-template-columns: repeat(2, 1fr);
 }
