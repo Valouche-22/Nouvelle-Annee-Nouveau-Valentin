@@ -1,7 +1,7 @@
 /* ==========================================================================
    Full-Screen Mobile-First Focus Workout Player
    - Fixed bottom action bar (always visible without scrolling!)
-   - Paprika active + Orange sets/reps + Sun Yellow Rest
+   - Deep Green & Vivid Green active + Coral action + Sun Yellow Rest
    - Swap opens as overlaid drawer (never pushes buttons below the fold!)
    ========================================================================== */
 .workout-overlay {
@@ -29,7 +29,7 @@
 
 .workout-progress-fill {
   height: 100%;
-  background: var(--paprika);
+  background: var(--green-vivid);
   transition: width 240ms var(--ease-out);
 }
 
@@ -48,7 +48,7 @@
   font-family: var(--font-display);
   font-size: 0.9375rem;
   font-weight: 800;
-  color: var(--paprika);
+  color: var(--green);
   text-align: center;
 }
 
@@ -98,14 +98,14 @@
   max-height: 38dvh;
 }
 
-/* Orange Sets/Reps or Paprika Timed Strip */
+/* Vivid Green Sets/Reps or Deep Dark Green Timed Strip */
 .workout-target-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 14px 18px;
-  background: var(--orange);
+  background: var(--green-vivid);
   color: var(--ink);
   border-radius: var(--radius-lg);
 }
@@ -230,7 +230,7 @@
 .rest-next-spec {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--paprika);
+  color: var(--green);
   margin-top: 2px;
 }
 
@@ -243,7 +243,7 @@
 }
 
 .done-banner {
-  background: var(--paprika);
+  background: var(--green);
   color: #ffffff;
   border-radius: var(--radius-xl);
   padding: 22px 20px;
@@ -282,7 +282,7 @@
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 800;
-  color: var(--paprika);
+  color: var(--green);
 }
 
 .done-metric-lbl {
@@ -297,7 +297,7 @@
   position: absolute;
   inset: 0;
   z-index: 20;
-  background: rgba(48, 42, 39, 0.52);
+  background: rgba(20, 60, 46, 0.52);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -354,7 +354,7 @@
 }
 
 .swap-item-btn:hover {
-  border-color: var(--paprika);
+  border-color: var(--green);
   background: var(--btn-sec-bg);
 }
 

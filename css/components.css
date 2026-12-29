@@ -68,18 +68,18 @@
 }
 
 .week-switch-btn:hover {
-  border-color: var(--paprika);
+  border-color: var(--green);
   color: var(--ink);
 }
 
 .week-switch-btn.is-selected {
-  background: var(--paprika);
-  border-color: var(--paprika);
+  background: var(--green);
+  border-color: var(--green);
   color: #ffffff;
 }
 
 .week-switch-btn.is-today:not(.is-selected) {
-  border-color: var(--paprika);
+  border-color: var(--green);
   background: var(--btn-sec-bg);
   color: var(--btn-sec-ink);
 }
@@ -113,11 +113,11 @@
 }
 
 .week-dot--sport {
-  background: var(--paprika);
+  background: var(--green-vivid);
 }
 
 .week-dot--courses {
-  background: var(--orange);
+  background: var(--coral);
 }
 
 .week-switch-btn.is-selected .week-dot--sport {
@@ -125,7 +125,7 @@
 }
 
 .week-switch-btn.is-selected .week-dot--courses {
-  background: #ffffff;
+  background: var(--coral);
 }
 
 /* Post-Jan 10 Segmented Toggle (Aujourd'hui / Demain) */
@@ -162,7 +162,7 @@
 }
 
 .segmented-btn[aria-pressed='true'] {
-  background: var(--paprika);
+  background: var(--green);
   color: #ffffff;
 }
 
@@ -174,8 +174,8 @@
   border-radius: var(--radius-pill);
   font-size: 0.78125rem;
   font-weight: 800;
-  background: var(--orange);
-  color: var(--ink);
+  background: var(--surface-soft);
+  color: var(--green);
 }
 
 .segmented-btn[aria-pressed='true'] .count-tag {
@@ -184,7 +184,7 @@
 }
 
 /* ==========================================================================
-   Section Rhythm & Surfaces (Strict flat fills, ZERO gradients, ZERO green fills)
+   Section Rhythm & Surfaces (Flat fills, ZERO gradients, Deep Green + Coral + Yellow)
    ========================================================================== */
 .section-stack {
   display: flex;
@@ -224,8 +224,8 @@
   padding: 18px 20px;
 }
 
-.card--orange {
-  background: var(--orange);
+.card--soft {
+  background: var(--surface-soft);
   color: var(--ink);
   border-radius: var(--radius-xl);
   padding: 20px;
@@ -238,9 +238,9 @@
   padding: 20px;
 }
 
-.card--rose {
-  background: var(--rose-soft);
-  border: 1px solid var(--rose);
+.card--coral-soft {
+  background: var(--coral-soft);
+  border: 1px solid var(--coral);
   color: var(--ink);
   border-radius: var(--radius-lg);
   padding: 18px 20px;
@@ -270,7 +270,7 @@
 }
 
 /* ==========================================================================
-   Pills (Strict contrast: dark ink #302A27 on orange/yellow/rose; white on paprika/dark)
+   Pills (Strict contrast: dark ink #232B26 on coral/yellow/soft-green/vivid-green; white on deep green)
    ========================================================================== */
 .pill {
   display: inline-flex;
@@ -284,14 +284,22 @@
   white-space: nowrap;
 }
 
+.pill--green,
 .pill--paprika {
-  background: var(--paprika);
+  background: var(--green);
   color: #ffffff;
 }
 
+.pill--vivid,
 .pill--orange {
-  background: var(--orange);
+  background: var(--green-vivid);
   color: var(--ink);
+}
+
+.pill--coral,
+.pill--rose {
+  background: var(--coral);
+  color: var(--coral-ink);
 }
 
 .pill--yellow {
@@ -299,14 +307,10 @@
   color: var(--ink);
 }
 
-.pill--rose {
-  background: var(--rose);
-  color: var(--ink);
-}
-
+.pill--soft,
 .pill--blush {
-  background: var(--btn-sec-bg);
-  color: var(--btn-sec-ink);
+  background: var(--surface-soft);
+  color: var(--green);
 }
 
 .pill--dark {
@@ -319,8 +323,9 @@
   color: var(--ink);
 }
 
+.pill--on-green,
 .pill--on-paprika {
-  background: rgba(57, 37, 31, 0.24);
+  background: rgba(20, 60, 46, 0.34);
   color: #ffffff;
 }
 
@@ -331,17 +336,19 @@
 }
 
 /* ==========================================================================
-   SIGNATURE PAPRIKA HERO CARD (Flat #D94F35 — Bold, Flashy, Zero Gradients)
+   SIGNATURE DEEP GREEN HERO CARD (Flat #1E5B45 — Bold, Flashy, Zero Gradients)
    ========================================================================== */
 .hero-card {
   border-radius: var(--radius-xl);
   padding: 22px 20px 20px;
-  background: var(--paprika);
+  background: var(--green);
   color: #ffffff;
 }
 
+.hero-card--soft,
 .hero-card--orange {
-  background: var(--orange);
+  background: var(--surface-soft);
+  border: 1px solid #c6dacb;
   color: var(--ink);
 }
 
@@ -441,14 +448,14 @@
   width: 100%;
   height: 7px;
   border-radius: var(--radius-pill);
-  background: rgba(57, 37, 31, 0.28);
+  background: rgba(255, 255, 255, 0.24);
   overflow: hidden;
 }
 
 .hero-progress-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--yellow);
+  background: var(--green-vivid);
   transition: width 220ms var(--ease-out);
 }
 
@@ -488,12 +495,21 @@
 }
 
 .btn--primary {
-  background: var(--paprika);
+  background: var(--green);
   color: #ffffff;
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: var(--paprika-hover);
+  background: var(--green-hover);
+}
+
+.btn--coral {
+  background: var(--coral);
+  color: var(--coral-ink);
+}
+
+.btn--coral:hover:not(:disabled) {
+  background: var(--coral-hover);
 }
 
 .btn--secondary {
@@ -521,7 +537,7 @@
 }
 
 .btn--yellow:hover:not(:disabled) {
-  background: #ecc744;
+  background: var(--yellow-hover);
 }
 
 .btn--dark {
@@ -530,16 +546,18 @@
 }
 
 .btn--dark:hover:not(:disabled) {
-  background: #4c332b;
+  background: var(--green-hover);
 }
 
+.btn--on-green,
 .btn--on-paprika {
-  background: rgba(57, 37, 31, 0.25);
+  background: rgba(20, 60, 46, 0.34);
   color: #ffffff;
 }
 
+.btn--on-green:hover:not(:disabled),
 .btn--on-paprika:hover:not(:disabled) {
-  background: rgba(57, 37, 31, 0.38);
+  background: rgba(20, 60, 46, 0.5);
 }
 
 .btn--danger {
@@ -652,7 +670,7 @@ button.line-row:hover {
   font-family: var(--font-display);
   font-size: 0.9375rem;
   font-weight: 800;
-  color: var(--paprika);
+  color: var(--green);
 }
 
 .line-time-end {
@@ -679,13 +697,14 @@ button.line-row:hover {
 .line-action {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--paprika);
+  color: var(--green);
   white-space: nowrap;
 }
 
-/* Accueil Compact Colored Strips (Dinner / Discreet Energy Summary) */
+/* Accueil Compact Colored Strips (Dinner in soft green #DCE8DF / Discreet Energy Summary) */
 .home-meal-card {
-  background: var(--orange);
+  background: var(--surface-soft);
+  border: 1px solid #c6dacb;
   color: var(--ink);
   border-radius: var(--radius-xl);
   padding: 20px;
@@ -714,8 +733,8 @@ button.line-row:hover {
   gap: 6px 14px;
   padding: 12px 16px;
   border-radius: var(--radius-md);
-  background: var(--rose-soft);
-  border: 1px solid var(--rose);
+  background: var(--surface);
+  border: 1px solid var(--border);
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink);
@@ -797,7 +816,7 @@ button.line-row:hover {
   font-family: var(--font-display);
   font-size: 0.8125rem;
   font-weight: 800;
-  background: var(--orange);
+  background: var(--green-vivid);
   color: var(--ink);
   white-space: nowrap;
 }
@@ -881,7 +900,7 @@ button.line-row:hover {
 
 .search-input:focus {
   outline: none;
-  border-color: var(--paprika);
+  border-color: var(--green);
 }
 
 .search-clear {
@@ -947,19 +966,19 @@ button.line-row:hover {
 }
 
 .filter-chip:hover {
-  border-color: var(--paprika);
+  border-color: var(--green);
 }
 
 .filter-chip[aria-pressed='true'] {
-  background: var(--paprika);
-  border-color: var(--paprika);
+  background: var(--green);
+  border-color: var(--green);
   color: #ffffff;
   font-weight: 700;
 }
 
 .filter-chip--secondary[aria-pressed='true'] {
-  background: var(--orange);
-  border-color: var(--orange);
+  background: var(--green-vivid);
+  border-color: var(--green-vivid);
   color: var(--ink);
   font-weight: 700;
 }
@@ -1016,7 +1035,7 @@ button.line-row:hover {
 }
 
 .lib-card:hover {
-  border-color: var(--paprika);
+  border-color: var(--green);
 }
 
 .lib-card-hit {
@@ -1049,11 +1068,11 @@ button.line-row:hover {
 }
 
 /* Clean honest color-coded visual header when exercise is a technical sheet without video yet */
-.lib-poster-box--sheet-pectoraux { background: var(--btn-sec-bg); }
-.lib-poster-box--sheet-dos { background: var(--orange-soft); }
+.lib-poster-box--sheet-pectoraux { background: var(--surface-soft); }
+.lib-poster-box--sheet-dos { background: #e3eee6; }
 .lib-poster-box--sheet-biceps { background: var(--yellow-soft); }
-.lib-poster-box--sheet-triceps { background: var(--rose-soft); }
-.lib-poster-box--sheet-epaules { background: var(--orange-soft); }
+.lib-poster-box--sheet-triceps { background: var(--coral-soft); }
+.lib-poster-box--sheet-epaules { background: var(--surface-soft); }
 .lib-poster-box--sheet-abdos { background: var(--yellow-soft); }
 
 .lib-sheet-group {
@@ -1142,7 +1161,7 @@ button.line-row:hover {
 .lib-card-group {
   font-size: 0.75rem;
   font-weight: 800;
-  color: var(--paprika);
+  color: var(--green);
 }
 
 .lib-card-lvl {
@@ -1200,7 +1219,7 @@ button.line-row:hover {
   min-height: 40px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
-  background: rgba(57, 37, 31, 0.82);
+  background: rgba(20, 60, 46, 0.84);
   color: #ffffff;
   font-size: 0.8125rem;
   font-weight: 700;
@@ -1221,7 +1240,7 @@ button.line-row:hover {
   display: none;
   align-items: center;
   justify-content: center;
-  background: rgba(57, 37, 31, 0.36);
+  background: rgba(20, 60, 46, 0.36);
 }
 
 .portrait-video-wrap.is-paused .video-fallback-play {
@@ -1232,8 +1251,8 @@ button.line-row:hover {
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: var(--paprika);
-  color: #ffffff;
+  background: var(--coral);
+  color: var(--coral-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1305,15 +1324,16 @@ button.line-row:hover {
   text-align: right;
   font-family: var(--font-display);
   font-weight: 800;
-  color: var(--paprika);
+  color: var(--green);
   white-space: nowrap;
 }
 
 /* ==========================================================================
-   REPAS TAB: Warm Orange/Yellow Culinary Hero + Rose Accents + White Recipe
+   REPAS TAB: Soft Green #DCE8DF Surface + Sun Yellow Culinary Highlights + Coral Accents
    ========================================================================== */
 .meal-hero {
-  background: var(--orange);
+  background: var(--surface-soft);
+  border: 1px solid #c6dacb;
   color: var(--ink);
   border-radius: var(--radius-xl);
   padding: 22px 20px;
@@ -1326,6 +1346,13 @@ button.line-row:hover {
   gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 12px;
+}
+
+.meal-hero-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .meal-hero-title {
@@ -1396,7 +1423,7 @@ button.line-row:hover {
 .ingredient-qty {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--paprika);
+  color: var(--green);
   white-space: nowrap;
 }
 
@@ -1417,7 +1444,7 @@ button.line-row:hover {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--paprika);
+  background: var(--green);
   color: #ffffff;
   font-family: var(--font-display);
   font-size: 0.875rem;
@@ -1434,7 +1461,7 @@ button.line-row:hover {
 }
 
 /* ==========================================================================
-   COURSES SECTION (Contextual ONLY on Grocery Days — Paprika Banner + Tiny #477A55 Tick)
+   COURSES SECTION (Contextual ONLY on Grocery Days — Deep Green Banner + Vivid Green Checks)
    ========================================================================== */
 .groceries-card {
   background: var(--surface);
@@ -1444,7 +1471,7 @@ button.line-row:hover {
 }
 
 .groceries-banner {
-  background: var(--surface-dark);
+  background: var(--green);
   color: #ffffff;
   padding: 20px;
 }
@@ -1474,7 +1501,7 @@ button.line-row:hover {
 .groceries-num-lbl {
   font-size: 0.78125rem;
   font-weight: 600;
-  opacity: 0.82;
+  opacity: 0.84;
 }
 
 .groceries-num-val {
@@ -1490,8 +1517,9 @@ button.line-row:hover {
   color: var(--yellow);
 }
 
+.groceries-num-val--coral,
 .groceries-num-val--orange {
-  color: var(--orange);
+  color: var(--coral);
 }
 
 .groceries-progress-track {
@@ -1506,7 +1534,7 @@ button.line-row:hover {
 .groceries-progress-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--paprika);
+  background: var(--green-vivid);
   transition: width 220ms var(--ease-out);
 }
 
@@ -1520,7 +1548,7 @@ button.line-row:hover {
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--paprika);
+  color: var(--green);
   padding: 18px 0 6px;
 }
 
@@ -1531,7 +1559,7 @@ button.line-row:hover {
 .grocery-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-height: 56px;
   padding: 10px 8px;
   margin: 0 -8px;
@@ -1550,7 +1578,7 @@ button.line-row:hover {
   background: var(--surface-warm);
 }
 
-/* Tiny #477A55 validation tick ONLY — zero green filled surface! */
+/* Vivid Green #2FA36B filled checkbox on check */
 .grocery-row input[type='checkbox'] {
   appearance: none;
   -webkit-appearance: none;
@@ -1563,7 +1591,8 @@ button.line-row:hover {
   display: grid;
   place-content: center;
   cursor: pointer;
-  transition: border-color var(--duration-fast) var(--ease-out),
+  transition: background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
     transform 180ms var(--ease-pop);
 }
 
@@ -1571,14 +1600,15 @@ button.line-row:hover {
   content: '';
   width: 11px;
   height: 6.5px;
-  border-left: 2.5px solid var(--success);
-  border-bottom: 2.5px solid var(--success);
+  border-left: 2.5px solid #ffffff;
+  border-bottom: 2.5px solid #ffffff;
   transform: rotate(-45deg) translate(1px, -1px) scale(0);
   transition: transform 160ms var(--ease-pop);
 }
 
 .grocery-row input[type='checkbox']:checked {
-  border-color: var(--success);
+  background: var(--green-vivid);
+  border-color: var(--green-vivid);
   transform: scale(1.06);
 }
 
@@ -1586,9 +1616,26 @@ button.line-row:hover {
   transform: rotate(-45deg) translate(1px, -1px) scale(1);
 }
 
+.grocery-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface-warm);
+  border: 1px solid var(--border);
+}
+
 .grocery-info {
   flex: 1;
   min-width: 0;
+}
+
+.grocery-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .grocery-name {
@@ -1596,6 +1643,18 @@ button.line-row:hover {
   font-size: 0.9375rem;
   font-weight: 700;
   color: var(--ink);
+}
+
+.grocery-promo {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .grocery-spec {
@@ -1644,7 +1703,7 @@ button.line-row:hover {
   position: fixed;
   inset: 0;
   z-index: 120;
-  background: rgba(48, 42, 39, 0.58);
+  background: rgba(20, 60, 46, 0.56);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1715,15 +1774,15 @@ button.line-row:hover {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--paprika);
+  background: var(--green-vivid);
 }
 
 .error-callout {
   margin-top: 14px;
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  background: var(--rose-soft);
-  border: 1px solid var(--rose);
+  background: var(--coral-soft);
+  border: 1px solid var(--coral);
   font-size: 0.875rem;
   line-height: 1.48;
   color: var(--ink);
@@ -1768,7 +1827,7 @@ button.line-row:hover {
   font-family: var(--font-display);
   font-size: 1.375rem;
   font-weight: 800;
-  color: var(--paprika);
+  color: var(--green);
 }
 
 .recap-lbl {
@@ -1798,6 +1857,121 @@ button.line-row:hover {
   font-size: 0.875rem;
   line-height: 1.55;
   color: var(--ink);
+}
+
+/* ==========================================================================
+   FEEDBACK BLOCK (7.6 — Retour repas / séance + Envoyer à Muse)
+   ========================================================================== */
+.feedback-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feedback-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.feedback-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.feedback-status {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.feedback-rating-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.feedback-rate-btn {
+  min-height: 46px;
+  padding: 8px 6px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface-warm);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: center;
+  transition: background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.feedback-rate-btn:active {
+  transform: scale(0.97);
+}
+
+.feedback-rate-btn:hover {
+  border-color: var(--green);
+}
+
+.feedback-rate-btn[aria-pressed='true'] {
+  background: var(--green);
+  border-color: var(--green);
+  color: #ffffff;
+}
+
+.feedback-rate-btn--mid[aria-pressed='true'] {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: var(--ink);
+}
+
+.feedback-rate-btn--low[aria-pressed='true'] {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: var(--coral-ink);
+}
+
+.feedback-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border);
+  background: var(--surface-warm);
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+
+.feedback-input::placeholder {
+  color: var(--ink-secondary);
+}
+
+.feedback-input:focus {
+  outline: none;
+  border-color: var(--green);
+  background: var(--surface);
+}
+
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.feedback-actions .btn {
+  min-height: 44px;
+  font-size: 0.875rem;
 }
 
 @media (min-width: 640px) {

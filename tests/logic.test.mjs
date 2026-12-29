@@ -30,14 +30,19 @@ import {
   parseISODate,
   toLocalISODate,
 } from '../js/date.js';
+import { buildFeedbackExportText, formatFeedbackLine } from '../js/feedback.js';
 import { computeMonthlyRecap, getMonthRecapEligibility } from '../js/recap.js';
 import {
   clearGroceryChecks,
   clearPausedWorkout,
   computeWeeklyStats,
   getFavoriteExercises,
+  getFeedback,
   getGroceryChecks,
   getPausedWorkout,
+  getUnsentFeedbacks,
+  markFeedbacksSent,
+  saveFeedback,
   savePausedWorkout,
   saveWorkoutSession,
   setGroceryCheck,
@@ -187,8 +192,18 @@ test('Week 1 schedule, contextual groceries with brands, bijective meals, and ZE
     assert.equal(a.rayon.toLowerCase().includes('studio vide'), false);
   }
 
-  // 100% bijective meal <-> grocery coherence
+  // 100% bijective meal <-> grocery coherence (+ breakfast items in groceries, ZERO coffee/tea!)
   const boughtIds = new Set(day4.courses.articles.map((a) => a.id));
+  const breakfastIds = new Set(
+    day4.courses.articles.filter((a) => a.usage === 'petit-dejeuner').map((a) => a.id)
+  );
+  assert.ok(breakfastIds.size >= 2, 'Breakfast products must be included in Monday groceries');
+  assert.equal(boughtIds.has('lait-chocolat'), true, 'Lait chocolaté included in groceries');
+  for (const a of day4.courses.articles) {
+    const low = a.nom.toLowerCase();
+    assert.equal(low.includes('café') || low.includes('cafe') || low.includes('thé'), false, `Forbidden drink in ${a.id}`);
+  }
+
   const usedIds = new Set();
   for (const iso of ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']) {
     const day = getDayByDate(planning, iso);
@@ -200,7 +215,7 @@ test('Week 1 schedule, contextual groceries with brands, bijective meals, and ZE
     }
   }
   for (const id of boughtIds) {
-    assert.ok(usedIds.has(id), `Unused grocery item ${id}`);
+    assert.ok(usedIds.has(id) || breakfastIds.has(id), `Unused grocery item ${id}`);
   }
 
   // Friday evening & weekend completely empty of dinner & sport
@@ -209,10 +224,11 @@ test('Week 1 schedule, contextual groceries with brands, bijective meals, and ZE
     assert.equal(d.repas, null);
   }
 
-  // Scan UI & CSS files for banned mentions, gradients, and old green theme hexes
+  // Scan UI & CSS files for banned mentions & gradients, and verify restored green palette hexes
   const uiFiles = [
     'index.html',
     'js/app.js',
+    'js/feedback.js',
     'js/groceries.js',
     'js/meal.js',
     'js/workout.js',
@@ -233,9 +249,6 @@ test('Week 1 schedule, contextual groceries with brands, bijective meals, and ZE
     'Week-end à Pordic',
     'Basiques (studio vide)',
     'linear-gradient',
-    '#1e5b45',
-    '#2fa36b',
-    '#dce8df',
   ];
   for (const banned of bannedStrings) {
     assert.equal(
@@ -243,6 +256,10 @@ test('Week 1 schedule, contextual groceries with brands, bijective meals, and ZE
       false,
       `Forbidden string/token "${banned}" still found in UI/CSS!`
     );
+  }
+  const tokensCss = fs.readFileSync(path.join(rootDir, 'css/tokens.css'), 'utf8').toLowerCase();
+  for (const hex of ['#f6f3ec', '#1e5b45', '#2fa36b', '#ff6b4a', '#ffc53d', '#dce8df']) {
+    assert.equal(tokensCss.includes(hex), true, `Missing required V5 palette hex ${hex}`);
   }
 
   // Persistence check
@@ -334,4 +351,42 @@ test('End-of-month recap triggers strictly once at month end and stays hidden be
   assert.equal(filled.seances, 3);
   assert.equal(filled.caloriesDepensees, 460);
   assert.ok(filled.fourchetteGras.includes('à'));
+});
+
+test('Feedback storage, deduplicated Muse export text, and sent-state tracking', () => {
+  const f1 = saveFeedback({
+    type: 'repas',
+    date: '2027-01-05',
+    titre: 'Wraps au thon, fromage frais et crudités',
+    note: 'aime',
+    commentaire: 'Super bon et rapide',
+  });
+  const f2 = saveFeedback({
+    type: 'sport',
+    date: '2027-01-07',
+    titre: 'Haut du corps et abdos',
+    note: 'bien',
+    commentaire: '',
+  });
+  assert.equal(getFeedback('repas', '2027-01-05').note, 'aime');
+  assert.equal(getUnsentFeedbacks().length, 2);
+
+  assert.equal(
+    formatFeedbackLine(f1),
+    "Repas du mardi 5 janvier — Wraps au thon, fromage frais et crudités : j'ai aimé. Commentaire : Super bon et rapide"
+  );
+  assert.equal(
+    formatFeedbackLine(f2),
+    'Séance du jeudi 7 janvier — Haut du corps et abdos : bien.'
+  );
+
+  // Deduplication if same item passed twice
+  const grouped = buildFeedbackExportText([f1, f1, f2]);
+  assert.equal(grouped.split('\n').length, 2);
+
+  // Mark sent, then edit -> becomes unsent again
+  markFeedbacksSent([f1.key, f2.key]);
+  assert.equal(getUnsentFeedbacks().length, 0);
+  saveFeedback({ type: 'repas', date: '2027-01-05', note: 'moyen' });
+  assert.equal(getUnsentFeedbacks().length, 1);
 });

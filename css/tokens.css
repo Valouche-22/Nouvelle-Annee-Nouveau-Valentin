@@ -1,46 +1,51 @@
 :root {
   color-scheme: light;
 
-  /* Imposed warm paprika / orange / sun-yellow / rose palette — ZERO dominant green, ZERO gradients */
-  --bg: #f7f1e8;
+  /* Restored flashy green palette (V5 Section 4.1) — ZERO gradients, ZERO brown/beige mud */
+  --bg: #f6f3ec;
   --surface: #ffffff;
-  --surface-warm: #fbf7f1;
-  --surface-dark: #39251f;
+  --surface-warm: #f9f7f2;
+  --surface-soft: #dce8df;
+  --surface-soft-hover: #cbe0d0;
+  --surface-dark: #143c2e;
 
-  /* Signature Paprika (Sport, Hero, Active Nav, Primary CTA, Progress) */
-  --paprika: #d94f35;
-  --paprika-hover: #c34129;
-  --paprika-ink: #ffffff;
+  /* Primary Deep Green (Hero, Sport, Active Nav, Primary surfaces — white ink) */
+  --green: #1e5b45;
+  --green-hover: #174937;
+  --green-ink: #ffffff;
 
-  /* Secondary Orange (Repas, Categories, Sets & Reps — dark ink #302A27 ONLY) */
-  --orange: #f2a65a;
-  --orange-soft: #fdead8;
+  /* Vivid Green (Progress, Validation, Success, Sport sets/reps — dark ink #232B26) */
+  --green-vivid: #2fa36b;
+  --green-vivid-soft: #dce8df;
 
-  /* Accent Sun Yellow (Rest, Culinary highlights, Punctual accents — dark ink #302A27 ONLY) */
-  --yellow: #f4d35e;
-  --yellow-soft: #fdf4d4;
+  /* Energy Coral (Action of the moment, key hours, highlights — dark ink #232B26 for high contrast) */
+  --coral: #ff6b4a;
+  --coral-hover: #f25a38;
+  --coral-soft: #ffece7;
+  --coral-ink: #232b26;
 
-  /* Accent Soft Rose (Repas & punctual accents — dark ink #302A27 ONLY) */
-  --rose: #e9a0a8;
-  --rose-soft: #fae5e8;
+  /* Warm Sun Yellow (Rest screen, culinary highlights, punctual badges — dark ink #232B26 ONLY) */
+  --yellow: #ffc53d;
+  --yellow-hover: #f2b72b;
+  --yellow-soft: #fff5d9;
 
   /* Secondary Buttons & Progress Track */
-  --btn-sec-bg: #fbe6d9;
-  --btn-sec-hover: #f6d5c1;
-  --btn-sec-ink: #542e25;
-  --progress-track: #f5dfdf;
+  --btn-sec-bg: #dce8df;
+  --btn-sec-hover: #cbe0d0;
+  --btn-sec-ink: #1e5b45;
+  --progress-track: #dce8df;
 
-  /* Functional semantic accents (tiny validation tick ONLY for green!) */
-  --success: #477a55;
+  /* Functional semantic accents */
+  --success: #2fa36b;
   --danger: #b83232;
   --danger-soft: #fdeaea;
 
   /* Ink & Borders */
-  --ink: #302a27;
-  --ink-secondary: #71665f;
+  --ink: #232b26;
+  --ink-secondary: #5a645d;
   --ink-on-dark: #ffffff;
-  --border: #e8ded3;
-  --border-strong: #d5c5b5;
+  --border: #e8e3d9;
+  --border-strong: #cfc9bc;
 
   /* Self-hosted typography */
   --font-display: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;

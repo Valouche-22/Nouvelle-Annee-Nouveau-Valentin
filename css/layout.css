@@ -79,7 +79,7 @@
 }
 
 .mobile-nav-btn[aria-current='page'] {
-  background: var(--paprika);
+  background: var(--green);
   color: #ffffff;
   font-weight: 700;
 }
@@ -203,7 +203,7 @@
   }
 
   .nav-pill[aria-current='page'] {
-    background: var(--paprika);
+    background: var(--green);
     color: #ffffff;
     font-weight: 700;
   }

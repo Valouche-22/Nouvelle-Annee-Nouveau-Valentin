@@ -6,6 +6,7 @@ const KEYS = {
   pausedWorkout: 'valentin.pausedWorkout',
   seenRecaps: 'valentin.seenMonthlyRecaps',
   favorites: 'valentin.favoriteExercises',
+  feedbacks: 'valentin.feedbacks',
   groceryPrefix: 'valentin.groceries.',
 };
 
@@ -190,4 +191,82 @@ export function computeWeeklyStats(referenceIso, history = getWorkoutHistory()) 
     totalSessions,
     totalCaloriesEstimees,
   };
+}
+
+/* ==========================================================================
+   Feedbacks (7.6 — Repas aimé/moyen/pas aimé, Séance trop facile/bien/trop dur)
+   ========================================================================== */
+export function feedbackKey(type, dateIso) {
+  return `${type}:${dateIso}`;
+}
+
+export function getAllFeedbacks() {
+  const data = readJson(KEYS.feedbacks, {});
+  return data && typeof data === 'object' ? data : {};
+}
+
+export function getFeedback(type, dateIso) {
+  if (!type || !dateIso) return null;
+  const all = getAllFeedbacks();
+  return all[feedbackKey(type, dateIso)] || null;
+}
+
+export function saveFeedback({ type, date, titre, note, commentaire }) {
+  if (!type || !date) return null;
+  const all = getAllFeedbacks();
+  const key = feedbackKey(type, date);
+  const existing = all[key] || null;
+
+  const cleanNote = note !== undefined ? note : existing?.note || '';
+  const cleanComment =
+    commentaire !== undefined
+      ? String(commentaire).trim().slice(0, 240)
+      : existing?.commentaire || '';
+  const cleanTitre = titre || existing?.titre || (type === 'sport' ? 'Séance' : 'Dîner');
+
+  const signature = `${cleanNote}|${cleanComment}`;
+  const unchangedSinceSend = Boolean(
+    existing?.sentAt && existing?.sentSignature === signature
+  );
+
+  const entry = {
+    key,
+    type,
+    date,
+    titre: cleanTitre,
+    note: cleanNote,
+    commentaire: cleanComment,
+    updatedAt: new Date().toISOString(),
+    sentAt: unchangedSinceSend ? existing.sentAt : null,
+    sentSignature: unchangedSinceSend ? existing.sentSignature : null,
+  };
+
+  all[key] = entry;
+  writeRaw(KEYS.feedbacks, JSON.stringify(all));
+  return entry;
+}
+
+export function getUnsentFeedbacks() {
+  const all = getAllFeedbacks();
+  return Object.values(all)
+    .filter((entry) => entry && entry.note && !entry.sentAt)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type));
+}
+
+export function markFeedbacksSent(keys) {
+  if (!Array.isArray(keys) || keys.length === 0) return;
+  const all = getAllFeedbacks();
+  const now = new Date().toISOString();
+  let changed = false;
+  for (const key of keys) {
+    const item = all[key];
+    if (item && item.note) {
+      item.sentAt = now;
+      item.sentSignature = `${item.note}|${item.commentaire || ''}`;
+      changed = true;
+    }
+  }
+  if (changed) {
+    writeRaw(KEYS.feedbacks, JSON.stringify(all));
+  }
 }

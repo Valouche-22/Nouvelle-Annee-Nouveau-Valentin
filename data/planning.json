@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "misAJourLe": "2027-01-04T06:00:00+01:00",
   "debutApplication": "2027-01-04",
   "finSemaineLancement": "2027-01-10",
@@ -108,7 +108,7 @@
             "id": "tortillas-ble",
             "nom": "Tortillas de blé",
             "marque": "Marque U",
-            "format": "240 g (6 pièces)",
+            "format": "160 g (4 pièces)",
             "quantite": "1 paquet",
             "prix": 1.95,
             "rayon": "Épicerie salée"
@@ -141,15 +141,6 @@
             "rayon": "Épicerie salée"
           },
           {
-            "id": "pain-complet",
-            "nom": "Pain complet en tranches",
-            "marque": "Marque U",
-            "format": "400 g",
-            "quantite": "1 paquet",
-            "prix": 1.85,
-            "rayon": "Boulangerie"
-          },
-          {
             "id": "poelee-legumes",
             "nom": "Poêlée de légumes nature",
             "marque": "U Premier Prix",
@@ -157,6 +148,36 @@
             "quantite": "1 sachet",
             "prix": 2.6,
             "rayon": "Surgelés"
+          },
+          {
+            "id": "lait-chocolat",
+            "nom": "Lait chocolaté",
+            "marque": "Marque U",
+            "format": "1 L",
+            "quantite": "1 brique",
+            "prix": 1.95,
+            "rayon": "Petit-déjeuner",
+            "usage": "petit-dejeuner"
+          },
+          {
+            "id": "flocons-avoine",
+            "nom": "Flocons d'avoine",
+            "marque": "U Premier Prix",
+            "format": "500 g",
+            "quantite": "1 paquet",
+            "prix": 1.15,
+            "rayon": "Petit-déjeuner",
+            "usage": "petit-dejeuner"
+          },
+          {
+            "id": "bananes",
+            "nom": "Bananes",
+            "marque": "Marque U",
+            "format": "4 pièces (~600 g)",
+            "quantite": "1 lot",
+            "prix": 1.45,
+            "rayon": "Fruits et légumes",
+            "usage": "petit-dejeuner"
           },
           {
             "id": "huile-olive",
@@ -253,6 +274,7 @@
       "repas": {
         "heure": "19:30",
         "nom": "Wraps au thon, fromage frais et crudités",
+        "decouverte": true,
         "tempsPreparation": 10,
         "tempsCuisson": 0,
         "calories": 530,
@@ -295,15 +317,15 @@
       "sport": null,
       "repas": {
         "heure": "19:30",
-        "nom": "Omelette 3 œufs, salade et pain complet",
+        "nom": "Wraps chauds à l'omelette, fromage frais et crudités",
         "tempsPreparation": 4,
         "tempsCuisson": 6,
-        "calories": 520,
+        "calories": 540,
         "proteines": 29,
         "ingredients": [
           { "nom": "Œufs", "quantite": "3 pièces", "articleId": "oeufs-6" },
-          { "nom": "Pain complet", "quantite": "2 tranches", "articleId": "pain-complet" },
-          { "nom": "Fromage frais nature", "quantite": "50 g", "articleId": "fromage-frais" },
+          { "nom": "Tortillas de blé", "quantite": "2 pièces", "articleId": "tortillas-ble" },
+          { "nom": "Fromage frais nature", "quantite": "75 g", "articleId": "fromage-frais" },
           { "nom": "Salade verte", "quantite": "75 g", "articleId": "salade-sachet" },
           { "nom": "Tomates cerises", "quantite": "125 g", "articleId": "tomates-cerises" },
           { "nom": "Huile d'olive et vinaigre balsamique", "quantite": "1 c. à café de chaque", "articleId": "vinaigre-balsamique" },
@@ -311,9 +333,9 @@
         ],
         "etapes": [
           "Bats les 3 œufs avec sel, poivre et herbes de Provence.",
-          "Verse dans une poêle chaude légèrement huilée à feu moyen et laisse prendre 5 minutes.",
-          "Pendant que l'omelette cuit, coupe les tomates cerises et assaisonne la salade avec huile d'olive et balsamique.",
-          "Sers l'omelette avec la salade et le pain complet tartiné de fromage frais."
+          "Fais cuire l'omelette 5 minutes à feu moyen dans une poêle légèrement huilée.",
+          "Pendant que l'omelette cuit, coupe les tomates cerises, assaisonne la salade avec huile d'olive et balsamique, puis tartine les deux tortillas de fromage frais.",
+          "Répartis l'omelette chaude et une partie des crudités dans les wraps, roule et sers avec le reste de salade."
         ]
       }
     },

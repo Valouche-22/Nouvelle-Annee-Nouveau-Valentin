@@ -4,7 +4,6 @@ import {
   dayHasCourses,
   DEFAULT_SPORT_START,
   fetchAppData,
-  findNextWorkoutDay,
   getDayByDate,
   getDefaultDisplayDate,
   getEffectiveSport,
@@ -21,6 +20,7 @@ import {
   parseISODate,
   toLocalISODate,
 } from './date.js';
+import { renderFeedbackBlock, sendFeedbacksToMuse } from './feedback.js';
 import { renderGroceriesSection, updateGroceriesSummaryUI } from './groceries.js';
 import { renderDiscreetHistorySection } from './history.js';
 import {
@@ -43,13 +43,16 @@ import {
 import {
   clearGroceryChecks,
   clearPausedWorkout,
+  getAllFeedbacks,
   getFavoriteExercises,
   getGroceryChecks,
   getPausedWorkout,
   getSeenMonthlyRecaps,
+  getUnsentFeedbacks,
   getWorkoutHistory,
   isWorkoutDoneOnDate,
   markMonthlyRecapSeen,
+  saveFeedback,
   setGroceryCheck,
   toggleFavoriteExercise,
 } from './store.js';
@@ -336,7 +339,7 @@ function renderMissingDay(targetDate) {
    TAB 1: ACCUEIL — Date first, primary colored hero, concise programme, zero duplication
    ========================================================================== */
 function renderHomeHero(day, effectiveSport, { isDone = false, paused = null } = {}) {
-  // 1. Workout Day -> Big Signature Paprika Hero
+  // 1. Workout Day -> Big Signature Deep Green Hero + Coral CTA
   if (effectiveSport) {
     const leadEx = effectiveSport.exercices[0] || effectiveSport.sequence[0];
     const hasPaused = Boolean(
@@ -344,8 +347,8 @@ function renderHomeHero(day, effectiveSport, { isDone = false, paused = null } =
     );
 
     const ctaHtml = hasPaused
-      ? `<button type="button" class="btn btn--yellow btn--full" data-resume-workout="${escapeHtml(day.date)}">Reprendre la séance →</button>`
-      : `<button type="button" class="btn btn--yellow btn--full" data-launch-workout="${escapeHtml(day.date)}">${isDone ? 'Refaire la séance →' : 'Commencer la séance →'}</button>`;
+      ? `<button type="button" class="btn btn--coral btn--full" data-resume-workout="${escapeHtml(day.date)}">Reprendre la séance →</button>`
+      : `<button type="button" class="btn btn--coral btn--full" data-launch-workout="${escapeHtml(day.date)}">${isDone ? 'Refaire la séance →' : 'Commencer la séance →'}</button>`;
 
     return `
       <section class="hero-card" aria-labelledby="hero-title">
@@ -354,7 +357,7 @@ function renderHomeHero(day, effectiveSport, { isDone = false, paused = null } =
           ${
             isDone
               ? `<span class="pill pill--white"><span class="done-tick">${ICONS.check}</span> Terminée</span>`
-              : `<span class="pill pill--on-paprika tabular">${effectiveSport.dureeEstimee} min · ${effectiveSport.exercices.length} exercices</span>`
+              : `<span class="pill pill--on-green tabular">${effectiveSport.dureeEstimee} min · ${effectiveSport.exercices.length} exercices</span>`
           }
         </div>
 
@@ -377,7 +380,7 @@ function renderHomeHero(day, effectiveSport, { isDone = false, paused = null } =
     `;
   }
 
-  // 2. Grocery Day -> Paprika Hero with articles count & estimated total (ZERO store name / bag slogan!)
+  // 2. Grocery Day -> Deep Green Hero with articles count, estimated total & Coral CTA
   if (dayHasCourses(day)) {
     const checkedMap = getGroceryChecks(day.date);
     const stats = computeGroceryTotals(day.courses, checkedMap);
@@ -386,7 +389,7 @@ function renderHomeHero(day, effectiveSport, { isDone = false, paused = null } =
       <section class="hero-card" aria-labelledby="hero-title">
         <div class="hero-top">
           <span class="pill pill--yellow">Courses</span>
-          <span class="pill pill--on-paprika tabular">${stats.totalArticles} articles</span>
+          <span class="pill pill--on-green tabular">${stats.totalArticles} articles</span>
         </div>
 
         <div class="hero-figures">
@@ -422,7 +425,7 @@ function renderHomeHero(day, effectiveSport, { isDone = false, paused = null } =
         }
 
         <div class="hero-actions">
-          <button type="button" class="btn btn--yellow btn--full" data-open-food-courses>
+          <button type="button" class="btn btn--coral btn--full" data-open-food-courses>
             Ouvrir la liste →
           </button>
         </div>
@@ -430,14 +433,15 @@ function renderHomeHero(day, effectiveSport, { isDone = false, paused = null } =
     `;
   }
 
-  // 3. Regular day with dinner -> Warm Orange Dinner Hero
+  // 3. Regular day with dinner -> Soft Green #DCE8DF Dinner Hero + Deep Green CTA
   if (day.repas?.nom) {
     const totalMin =
       (Number(day.repas.tempsPreparation) || 0) + (Number(day.repas.tempsCuisson) || 0);
     return `
-      <section class="hero-card hero-card--orange" aria-labelledby="hero-title">
+      <section class="hero-card hero-card--soft" aria-labelledby="hero-title">
         <div class="hero-top">
           <span class="pill pill--yellow">${day.repas.heure ? `Dîner · ${escapeHtml(formatHourFr(day.repas.heure))}` : 'Dîner'}</span>
+          ${day.repas.decouverte ? '<span class="pill pill--coral">Découverte</span>' : ''}
           ${totalMin > 0 ? `<span class="pill pill--white display-num">${totalMin} min</span>` : ''}
         </div>
 
@@ -501,7 +505,7 @@ function renderHomeTab() {
   const heroHtml = renderHomeHero(day, effectiveSport, { isDone, paused });
   const heroIsMeal = !effectiveSport && !hasCourses && hasDinner;
 
-  // Build concise Programme card (real classes + upcoming workout hint on Mon–Wed + meal link if not hero)
+  // Build concise Programme card — ONLY events of THIS day (never mix days!)
   const programmeRows = [];
 
   if (hasClasses) {
@@ -522,27 +526,6 @@ function renderHomeTab() {
           </div>
           <span></span>
         </div>
-      `);
-    }
-  }
-
-  // On days before a planned workout (e.g. Mon–Wed), mention the upcoming session discreetly
-  if (!effectiveSport && day.typeJour === 'arradon') {
-    const nextWDay = findNextWorkoutDay(appState.planning, day.date, appState.catalog.map);
-    const nextWSport = getEffectiveSport(nextWDay, sportDebut, appState.catalog.map);
-    if (nextWDay && nextWSport && nextWDay.date > day.date) {
-      programmeRows.push(`
-        <button type="button" class="line-row" data-open-workout-day="${escapeHtml(nextWDay.date)}">
-          <span class="line-time tabular">
-            <span class="line-time-start">${nextWSport.debut ? escapeHtml(formatHourFr(nextWSport.debut)) : 'Soir'}</span>
-            <span class="line-time-end">${escapeHtml(formatDayTitle(nextWDay.date).split(' ')[0])}</span>
-          </span>
-          <span>
-            <span class="line-title">Prochaine séance · ${escapeHtml(nextWSport.titre)}</span>
-            <span class="line-sub tabular">${nextWSport.dureeEstimee} min · ${nextWSport.exercices.length} exercices</span>
-          </span>
-          <span class="line-action">Sport →</span>
-        </button>
       `);
     }
   }
@@ -589,7 +572,8 @@ function renderHomeTab() {
 }
 
 /* ==========================================================================
-   TAB 2: SPORT — Date first + synced selector + sub-views "Séance" & "Exercices (120)"
+   TAB 2: SPORT — Date first + synced selector + sub-views "Mes séances" & "Exercices (120)"
+   Never mixes days: if the selected day has no workout, show ONLY that day's rest state.
    ========================================================================== */
 function renderSportTab() {
   const activeDate = getActiveDisplayDate();
@@ -597,15 +581,8 @@ function renderSportTab() {
   const selectedDay = getDayByDate(appState.planning, activeDate);
   const selectedDaySport = getEffectiveSport(selectedDay, sportDebut, appState.catalog.map);
 
-  const nextWorkoutDay = selectedDaySport
-    ? selectedDay
-    : findNextWorkoutDay(appState.planning, activeDate, appState.catalog.map);
-  const nextWorkoutSport = selectedDaySport
-    ? selectedDaySport
-    : getEffectiveSport(nextWorkoutDay, sportDebut, appState.catalog.map);
-
-  appState.activeWorkoutDay = nextWorkoutDay;
-  appState.activeWorkoutSport = nextWorkoutSport;
+  appState.activeWorkoutDay = selectedDaySport ? selectedDay : null;
+  appState.activeWorkoutSport = selectedDaySport;
 
   const strengthCount = appState.catalog.strengthList.length;
 
@@ -640,10 +617,8 @@ function renderSportTab() {
       : [];
     const historyHtml = renderDiscreetHistorySection({ firstWorkoutLabel: 'jeudi 7 janvier' });
     bodyHtml = renderSportSessionSubView(selectedDay, selectedDaySport, {
-      nextWorkoutDay,
-      nextWorkoutSport,
-      isDone: nextWorkoutDay ? isWorkoutDoneOnDate(nextWorkoutDay.date) : false,
-      paused: nextWorkoutDay ? getPausedWorkout(nextWorkoutDay.date) : null,
+      isDone: selectedDay ? isWorkoutDoneOnDate(selectedDay.date) : false,
+      paused: selectedDay ? getPausedWorkout(selectedDay.date) : null,
       weekDays,
       strengthCount,
       historyHtml,
@@ -894,6 +869,84 @@ document.addEventListener('click', (event) => {
     return;
   }
 
+  /* Feedback Rating & Send to Muse (works in Repas, Sport, AND Workout Completion Overlay!) */
+  const feedbackRateBtn = event.target.closest('[data-feedback-rate]');
+  if (feedbackRateBtn) {
+    const type = feedbackRateBtn.dataset.feedbackType;
+    const date = feedbackRateBtn.dataset.feedbackDate;
+    const titre = feedbackRateBtn.dataset.feedbackTitre;
+    const note = feedbackRateBtn.dataset.feedbackRate;
+    const box = feedbackRateBtn.closest('[data-feedback-box]');
+    const input = box?.querySelector('[data-feedback-comment]');
+    saveFeedback({
+      type,
+      date,
+      titre,
+      note,
+      commentaire: input ? input.value : undefined,
+    });
+    if (box) {
+      box.outerHTML = renderFeedbackBlock({ type, date, titre });
+    }
+    return;
+  }
+
+  const sendOneBtn = event.target.closest('[data-feedback-send-one]');
+  if (sendOneBtn) {
+    const key = sendOneBtn.dataset.feedbackSendOne;
+    const all = getAllFeedbacks();
+    const entry = all[key];
+    const box = sendOneBtn.closest('[data-feedback-box]');
+    if (entry) {
+      sendFeedbacksToMuse([entry]).then((res) => {
+        if (res.ok) {
+          showToast(
+            res.method === 'share'
+              ? 'Envoyé à Muse'
+              : 'Copié, colle-le dans ta conversation avec Muse'
+          );
+          if (box && box.isConnected) {
+            box.outerHTML = renderFeedbackBlock({
+              type: entry.type,
+              date: entry.date,
+              titre: entry.titre,
+            });
+          }
+        } else if (!res.cancelled) {
+          showToast('Impossible de copier automatiquement');
+        }
+      });
+    }
+    return;
+  }
+
+  const sendAllBtn = event.target.closest('[data-feedback-send-all]');
+  if (sendAllBtn) {
+    const unsent = getUnsentFeedbacks();
+    const box = sendAllBtn.closest('[data-feedback-box]');
+    const firstBoxAttr = box?.dataset.feedbackBox || '';
+    const [bType, bDate] = firstBoxAttr.split(':');
+    const bInput = box?.querySelector('[data-feedback-comment]');
+    const bTitre = bInput?.dataset.feedbackTitre || '';
+    if (unsent.length > 0) {
+      sendFeedbacksToMuse(unsent).then((res) => {
+        if (res.ok) {
+          showToast(
+            res.method === 'share'
+              ? 'Envoyé à Muse'
+              : 'Copié, colle-le dans ta conversation avec Muse'
+          );
+          if (box && box.isConnected && bType && bDate) {
+            box.outerHTML = renderFeedbackBlock({ type: bType, date: bDate, titre: bTitre });
+          }
+        } else if (!res.cancelled) {
+          showToast('Impossible de copier automatiquement');
+        }
+      });
+    }
+    return;
+  }
+
   /* Library Filters & Favorites */
   const libFilterBtn = event.target.closest('[data-lib-filter]');
   if (libFilterBtn) {
@@ -1033,6 +1086,18 @@ document.addEventListener('click', (event) => {
     closeModal(recapBtn ? recapBtn.dataset.closeRecap : null);
     return;
   }
+});
+
+/* Save optional feedback comment live without losing focus (works in #view-root & #workout-overlay) */
+document.addEventListener('input', (event) => {
+  const commentEl = event.target.closest?.('[data-feedback-comment]');
+  if (!commentEl) return;
+  saveFeedback({
+    type: commentEl.dataset.feedbackType,
+    date: commentEl.dataset.feedbackDate,
+    titre: commentEl.dataset.feedbackTitre,
+    commentaire: commentEl.value,
+  });
 });
 
 /* Instant Search without losing input focus on mobile */

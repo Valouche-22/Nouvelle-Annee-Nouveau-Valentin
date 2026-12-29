@@ -1,5 +1,6 @@
 import { getSwapAlternatives, resolveExercise } from './data.js';
-import { formatCountdown, formatDayTitle, formatDurationSummary, formatHourFr } from './date.js';
+import { formatCountdown, formatDurationSummary, formatHourFr } from './date.js';
+import { renderFeedbackBlock } from './feedback.js';
 import {
   handleVideoControlClick,
   mountYouTubeEmbed,
@@ -36,8 +37,6 @@ export function renderSportSessionSubView(
   selectedDay,
   selectedDaySport,
   {
-    nextWorkoutDay = null,
-    nextWorkoutSport = null,
     isDone = false,
     paused = null,
     weekDays = [],
@@ -45,50 +44,33 @@ export function renderSportSessionSubView(
     historyHtml = '',
   } = {}
 ) {
-  const activeDay = selectedDaySport ? selectedDay : nextWorkoutDay;
-  const activeSport = selectedDaySport || nextWorkoutSport;
-  const isSelectedDayWorkout = Boolean(selectedDaySport);
-
-  const restNotice = !isSelectedDayWorkout
-    ? `
-      <div class="card">
-        <p class="card-lead" style="margin-top:0;color:var(--ink);font-weight:600">
-          Pas de séance ce jour.
-        </p>
-      </div>
-    `
-    : '';
-
   let heroAndExercises = '';
-  if (activeSport && activeDay) {
-    const leadEx = activeSport.exercices[0] || activeSport.sequence[0];
+
+  if (selectedDaySport && selectedDay) {
+    const leadEx = selectedDaySport.exercices[0] || selectedDaySport.sequence[0];
     const hasPaused = Boolean(
-      paused && paused.date === activeDay.date && paused.titre === activeSport.titre
+      paused && paused.date === selectedDay.date && paused.titre === selectedDaySport.titre
     );
     const stepNum = hasPaused
-      ? Math.min(activeSport.sequence.length, (paused.exIndex || 0) + 1)
+      ? Math.min(selectedDaySport.sequence.length, (paused.exIndex || 0) + 1)
       : 1;
-
-    const badgeText = isSelectedDayWorkout
-      ? 'Séance du jour'
-      : `Prochaine séance · ${formatDayTitle(activeDay.date)}`;
 
     const ctaHtml = hasPaused
       ? `
-        <button type="button" class="btn btn--yellow btn--full" data-resume-workout="${escapeHtml(activeDay.date)}">
-          Reprendre la séance (${stepNum} / ${activeSport.sequence.length}) →
+        <button type="button" class="btn btn--coral btn--full" data-resume-workout="${escapeHtml(selectedDay.date)}">
+          Reprendre la séance (${stepNum} / ${selectedDaySport.sequence.length}) →
         </button>
-        <button type="button" class="btn btn--on-paprika btn--full" data-discard-paused="${escapeHtml(activeDay.date)}">
+        <button type="button" class="btn btn--on-green btn--full" data-discard-paused="${escapeHtml(selectedDay.date)}">
           Abandonner la séance en pause
         </button>
       `
       : `
-        <button type="button" class="btn btn--yellow btn--full" data-launch-workout="${escapeHtml(activeDay.date)}">
+        <button type="button" class="btn btn--coral btn--full" data-launch-workout="${escapeHtml(selectedDay.date)}">
           ${isDone ? 'Refaire la séance →' : 'Commencer la séance →'}
         </button>
       `;
 
-    const exRowsHtml = activeSport.sequence
+    const exRowsHtml = selectedDaySport.sequence
       .map((ex, seqIdx) => {
         const isMain = ex.phaseType === 'exercice';
         const subParts = [
@@ -125,27 +107,35 @@ export function renderSportSessionSubView(
       })
       .join('');
 
+    const postWorkoutFeedback = isDone
+      ? renderFeedbackBlock({
+          type: 'sport',
+          date: selectedDay.date,
+          titre: selectedDaySport.titre,
+        })
+      : '';
+
     heroAndExercises = `
       <section class="hero-card scroll-anchor" id="section-sport" aria-labelledby="sport-hero-title">
         <div class="hero-top">
-          <span class="pill pill--yellow">${escapeHtml(badgeText)}</span>
+          <span class="pill pill--yellow">Séance du jour</span>
           ${
             isDone
               ? `<span class="pill pill--white"><span class="done-tick">${ICONS.check}</span> Terminée</span>`
-              : `<span class="pill pill--on-paprika tabular">${activeSport.exercices.length} exercices</span>`
+              : `<span class="pill pill--on-green tabular">${selectedDaySport.exercices.length} exercices</span>`
           }
         </div>
 
         <div class="hero-main">
           <div>
             <div class="hero-figures hero-figures--inline">
-              ${activeSport.debut ? `<div class="hero-big-num display-num">${escapeHtml(formatHourFr(activeSport.debut))}</div>` : ''}
-              <div class="hero-big-yellow display-num">${activeSport.dureeEstimee} min</div>
+              ${selectedDaySport.debut ? `<div class="hero-big-num display-num">${escapeHtml(formatHourFr(selectedDaySport.debut))}</div>` : ''}
+              <div class="hero-big-yellow display-num">${selectedDaySport.dureeEstimee} min</div>
             </div>
-            <h2 id="sport-hero-title" class="hero-heading">${escapeHtml(activeSport.titre)}</h2>
-            <div class="hero-meta">${escapeHtml(activeSport.groupes.join(' · '))}</div>
-            ${activeSport.materiel ? `<div class="hero-meta">${escapeHtml(activeSport.materiel)}</div>` : ''}
-            <div class="hero-meta tabular">~${activeSport.caloriesEstimees} kcal dépensées (estimation)</div>
+            <h2 id="sport-hero-title" class="hero-heading">${escapeHtml(selectedDaySport.titre)}</h2>
+            <div class="hero-meta">${escapeHtml(selectedDaySport.groupes.join(' · '))}</div>
+            ${selectedDaySport.materiel ? `<div class="hero-meta">${escapeHtml(selectedDaySport.materiel)}</div>` : ''}
+            <div class="hero-meta tabular">~${selectedDaySport.caloriesEstimees} kcal dépensées (estimation)</div>
           </div>
 
           ${
@@ -162,12 +152,21 @@ export function renderSportSessionSubView(
         <div class="hero-actions">${ctaHtml}</div>
       </section>
 
+      ${postWorkoutFeedback}
+
       <section aria-labelledby="heading-session-ex">
         <h2 id="heading-session-ex" class="section-heading">Détail de la séance</h2>
         <div class="card">
           ${exRowsHtml}
         </div>
       </section>
+    `;
+  } else {
+    heroAndExercises = `
+      <div class="card--calm">
+        <p class="card-title">Repos</p>
+        <p class="card-lead">Pas de séance prévue ce jour.</p>
+      </div>
     `;
   }
 
@@ -214,7 +213,6 @@ export function renderSportSessionSubView(
 
   return `
     <div class="section-stack">
-      ${restNotice}
       ${heroAndExercises}
       ${libraryBanner}
       ${weekSessionsHtml}
@@ -844,7 +842,7 @@ export function createWorkoutPlayer(
 
       footerHtml = `
         <div class="workout-footer-inner">
-          <button type="button" class="btn btn--primary btn--full" data-w-action="complete-set">
+          <button type="button" class="btn btn--coral btn--full" data-w-action="complete-set">
             ${primaryLabel}
           </button>
           <div class="workout-nav-row ${canSwap ? '' : 'workout-nav-row--two'}">
@@ -960,6 +958,8 @@ export function createWorkoutPlayer(
               })
               .join('')}
           </div>
+
+          ${renderFeedbackBlock({ type: 'sport', date: state.date, titre: state.titre })}
         </div>
       `;
 

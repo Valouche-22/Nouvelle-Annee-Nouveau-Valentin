@@ -1,8 +1,9 @@
 import { formatHourFr } from './date.js';
+import { renderFeedbackBlock } from './feedback.js';
 import { escapeHtml } from './ui.js';
 
 /**
- * Compact warm orange dinner summary card for Accueil (zero full-recipe duplication).
+ * Compact soft-green dinner summary card for Accueil (zero full-recipe duplication).
  */
 export function renderHomeMealCard(day) {
   const repas = day?.repas;
@@ -14,14 +15,17 @@ export function renderHomeMealCard(day) {
   return `
     <section class="home-meal-card" aria-labelledby="home-meal-title">
       <div class="hero-top" style="margin-bottom:10px">
-        <span class="pill pill--yellow">${repas.heure ? `Dîner · ${escapeHtml(formatHourFr(repas.heure))}` : 'Dîner'}</span>
+        <div class="meal-hero-pills">
+          <span class="pill pill--yellow">${repas.heure ? `Dîner · ${escapeHtml(formatHourFr(repas.heure))}` : 'Dîner'}</span>
+          ${repas.decouverte ? '<span class="pill pill--coral">Découverte</span>' : ''}
+        </div>
         ${totalMin > 0 ? `<span class="pill pill--white display-num">${totalMin} min</span>` : ''}
       </div>
 
       <h2 id="home-meal-title" class="card-title">${escapeHtml(repas.nom)}</h2>
 
       <div class="hero-actions" style="margin-top:14px">
-        <button type="button" class="btn btn--white btn--full" data-open-food-recipe>
+        <button type="button" class="btn btn--primary btn--full" data-open-food-recipe>
           Voir la recette →
         </button>
       </div>
@@ -30,7 +34,7 @@ export function renderHomeMealCard(day) {
 }
 
 /**
- * Full dinner detail inside Repas tab (Orange culinary hero + Rose/Yellow accents + White recipe).
+ * Full dinner detail inside Repas tab (Soft Green #DCE8DF hero + Yellow/Coral accents + Feedback).
  */
 export function renderRepasDetail(day) {
   const repas = day?.repas;
@@ -78,12 +82,21 @@ export function renderRepasDetail(day) {
     )
     .join('');
 
+  const feedbackHtml = renderFeedbackBlock({
+    type: 'repas',
+    date: day.date,
+    titre: repas.nom,
+  });
+
   return `
     <div class="section-stack scroll-anchor" id="section-repas">
       <section class="meal-hero" aria-labelledby="meal-hero-title">
         <div class="meal-hero-top">
-          ${repas.heure ? `<span class="pill pill--yellow tabular">${escapeHtml(formatHourFr(repas.heure))}</span>` : '<span class="pill pill--yellow">Dîner</span>'}
-          ${Number(repas.proteines) > 0 ? `<span class="pill pill--rose tabular">~${repas.proteines} g protéines</span>` : ''}
+          <div class="meal-hero-pills">
+            ${repas.heure ? `<span class="pill pill--yellow tabular">${escapeHtml(formatHourFr(repas.heure))}</span>` : '<span class="pill pill--yellow">Dîner</span>'}
+            ${repas.decouverte ? '<span class="pill pill--coral">Découverte</span>' : ''}
+          </div>
+          ${Number(repas.proteines) > 0 ? `<span class="pill pill--white tabular">~${repas.proteines} g protéines</span>` : ''}
         </div>
         <h2 id="meal-hero-title" class="meal-hero-title">${escapeHtml(repas.nom)}</h2>
         <div class="meal-hero-metrics">
@@ -102,6 +115,8 @@ export function renderRepasDetail(day) {
         <h3 class="recipe-subhead recipe-subhead--steps">Préparation</h3>
         <ol class="step-list">${stepsHtml}</ol>
       </section>
+
+      ${feedbackHtml}
     </div>
   `;
 }

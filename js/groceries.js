@@ -4,8 +4,8 @@ import { escapeHtml } from './ui.js';
 
 /**
  * Contextual grocery checklist — rendered ONLY on days that have courses.
- * Displays exact product, brand/range, format, quantity, and estimated price.
- * Zero store-name banners, zero budget/bag slogans, two-step confirmation on reset.
+ * Displays exact product, brand/range, format, quantity, estimated price,
+ * optional promo badge, and optional lazy product thumbnail (cleanly hidden on error).
  */
 export function renderGroceriesSection(day, checkedMap, { confirmReset = false } = {}) {
   const courses = day?.courses;
@@ -42,6 +42,15 @@ export function renderGroceriesSection(day, checkedMap, { confirmReset = false }
         .map((item) => {
           const isChecked = Boolean(checkedMap[item.key]);
           const specParts = [item.marque, item.format, item.quantite].filter(Boolean);
+          const thumbHtml =
+            item.image && typeof item.image === 'string'
+              ? `<img class="grocery-thumb" src="${escapeHtml(item.image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />`
+              : '';
+          const promoHtml =
+            item.promo && typeof item.promo === 'string'
+              ? `<span class="grocery-promo">${escapeHtml(item.promo)}</span>`
+              : '';
+
           return `
             <label class="grocery-row ${isChecked ? 'is-checked' : ''}" data-grocery-row="${escapeHtml(item.key)}">
               <input
@@ -50,8 +59,12 @@ export function renderGroceriesSection(day, checkedMap, { confirmReset = false }
                 data-grocery-date="${escapeHtml(day.date)}"
                 ${isChecked ? 'checked' : ''}
               />
+              ${thumbHtml}
               <span class="grocery-info">
-                <span class="grocery-name">${escapeHtml(item.nom)}</span>
+                <span class="grocery-name-row">
+                  <span class="grocery-name">${escapeHtml(item.nom)}</span>
+                  ${promoHtml}
+                </span>
                 ${specParts.length ? `<span class="grocery-spec">${escapeHtml(specParts.join(' · '))}</span>` : ''}
               </span>
               <span class="grocery-price tabular">${escapeHtml(formatPrice(item.prix))}</span>
@@ -95,7 +108,7 @@ export function renderGroceriesSection(day, checkedMap, { confirmReset = false }
           </div>
           <div>
             <div class="groceries-num-lbl">Dans le panier</div>
-            <div class="groceries-num-val groceries-num-val--orange tabular" data-grocery-cart>${escapeHtml(formatPrice(stats.panierEstime))}</div>
+            <div class="groceries-num-val groceries-num-val--coral tabular" data-grocery-cart>${escapeHtml(formatPrice(stats.panierEstime))}</div>
           </div>
           <div>
             <div class="groceries-num-lbl">Cochés</div>

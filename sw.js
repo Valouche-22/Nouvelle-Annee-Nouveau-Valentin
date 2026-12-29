@@ -1,6 +1,6 @@
-const CACHE_NAME = 'mon-programme-shell-v5';
-const DATA_CACHE = 'mon-programme-data-v5';
-const MEDIA_CACHE = 'mon-programme-media-v5';
+const CACHE_NAME = 'mon-programme-shell-v6';
+const DATA_CACHE = 'mon-programme-data-v6';
+const MEDIA_CACHE = 'mon-programme-media-v6';
 
 const APP_SHELL = [
   './',
@@ -15,6 +15,7 @@ const APP_SHELL = [
   './js/app.js',
   './js/data.js',
   './js/date.js',
+  './js/feedback.js',
   './js/groceries.js',
   './js/history.js',
   './js/library.js',

@@ -70,13 +70,13 @@ button:disabled {
 }
 
 a {
-  color: var(--paprika);
+  color: var(--green);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 :focus-visible {
-  outline: 2.5px solid var(--paprika);
+  outline: 2.5px solid var(--green);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -107,7 +107,7 @@ a {
   left: -9999px;
   top: 8px;
   padding: 10px 14px;
-  background: var(--paprika);
+  background: var(--green);
   color: #ffffff;
   border-radius: var(--radius-sm);
   z-index: 200;
